@@ -1,0 +1,101 @@
+# GiveBlack — Donation & Charity Management Platform
+
+## Overview
+
+A fintech-enabled donation and charity management platform. It comprises:
+- **Mobile App** (Expo/React Native) — for donors and charities
+- **Admin Panel** (React + Vite) — web-based administration dashboard on port 8080
+- **Backend API** (Fastify + Node.js) — REST API on port 5000
+
+## Architecture
+
+Monorepo with npm workspaces:
+- `app/` — React Native/Expo mobile app (Expo Router, @tanstack/react-query, Stripe React Native)
+  - `app/(tabs)/` — Donor-facing bottom tab navigation (Home, Community, Favourite, Categories, Account)
+  - `app/(org)/` — Charity/Organization dashboard with 5-tab navigation (Dashboard, Campaigns, Donations, Plans, Settings)
+  - `app/(auth)/` — Login/signup flows for donors and charities
+  - `app/(charity)/` — Legacy charity screens (fee-settings, plan, donations) — being replaced by `(org)` tabs
+- `apps/admin/` — Admin dashboard (React 19, Vite, Tailwind CSS, Radix UI, Recharts)
+- `apps/api/` — Fastify backend (PostgreSQL via `pg`, JWT auth, Stripe, Brevo email)
+- `packages/shared/` — Shared TypeScript types
+
+## Workflows
+
+- **Start Backend** — `node_modules/.bin/tsx watch apps/api/src/index.ts` on port 5000
+- **Start Admin** — `cd apps/admin && ../../node_modules/.bin/vite --port 8080 --host` on port 8080
+- **Start Frontend** — `node_modules/.bin/expo start --localhost` for the Expo mobile app (port 8081)
+
+## Key Dependencies
+
+- **Backend**: `fastify`, `pg`, `stripe`, `zod`, `@fastify/jwt`, `@fastify/cors`, `bcryptjs`, `tsx`, `dotenv`
+- **Admin**: `vite`, `@vitejs/plugin-react-swc`, `tailwindcss`, `@radix-ui/*`, `recharts`, `react-router-dom`
+- **Mobile**: `expo`, `react-native`, `expo-router`, `@stripe/stripe-react-native`, `@tanstack/react-query`
+
+## VPS Proxy Mode
+
+When `VPS_BACKEND_URL` is set (currently `https://giveblack.mawa.pro/app`), the local Fastify backend acts as a proxy:
+- `/api/*` requests are forwarded to the VPS backend
+- `/uploads/*` requests are forwarded to the VPS backend
+- Local database initialization is skipped
+- The health endpoint (`/health`) still runs locally
+- Org-scoped routes (`/api/org/*`) are registered BEFORE the proxy and run locally with local DB
+- This avoids CORS issues since the Expo web app talks to `localhost:5000`
+
+To switch back to local backend mode, remove the `VPS_BACKEND_URL` environment variable.
+
+## Org-Scoped API Routes
+
+`apps/api/src/routes/org-campaigns.ts` — authenticated routes for charity/org users:
+- `GET /api/org/my-campaigns` — list all campaigns for the authenticated user's org (all statuses)
+- `POST /api/org/campaigns` — create a new campaign
+- `PUT /api/org/campaigns/:campaignId` — update a campaign (with ownership check)
+- `DELETE /api/org/campaigns/:campaignId` — delete a campaign (with ownership check)
+- `GET /api/org/my-donations` — list all donations received by the user's org
+
+## Environment Variables
+
+- `VPS_BACKEND_URL` — External VPS backend URL for proxy mode (e.g. `https://giveblack.mawa.pro/app`)
+- `EXPO_PUBLIC_API_URL` — API URL the mobile app uses (set to `http://localhost:5000` for proxy mode)
+- `EXPO_PUBLIC_DOMAIN` — Domain for the app (e.g. `giveblack.mawa.pro`)
+- `DATABASE_URL` — PostgreSQL connection string (only needed when NOT in VPS proxy mode)
+- `JWT_ACCESS_SECRET` — Min 32 chars, used for access token signing
+- `JWT_REFRESH_SECRET` — Min 32 chars, used for refresh token signing
+- `NODE_ENV` — `development` or `production`
+- `PORT` — API port (default 5000)
+- `STRIPE_SECRET_KEY` — Stripe secret key (optional, for payments)
+- `STRIPE_WEBHOOK_SECRET` — Stripe webhook secret (optional)
+- `BREVO_API_KEY` — Brevo (email) API key (optional)
+- `ADMIN_BOOTSTRAP_PASSWORD` — If set, creates an admin user on startup
+
+## Database
+
+PostgreSQL (Replit-managed). Schema initialized from `apps/api/src/db/schema.sql` on startup (only when not in VPS proxy mode).
+Seed data loaded from `apps/api/src/db/seed.sql`.
+
+## Shared AppHeader Component
+
+`components/AppHeader.tsx` — sticky header with GiveBlack logo (dark/light theme variants), optional back button, search, and notifications.
+- Integrated at layout level in `app/(tabs)/_layout.tsx` and `app/(org)/_layout.tsx` so all tab screens get it automatically
+- Sub-pages use `<AppHeader showBack title="..." showSearch={false} />` directly
+- Applied to: donate/[orgId], settings/[page], community/create, community/[id], volunteer/[orgId], search, notifications, campaign/[id], category/[id], all-campaigns, organization/[id], (account)/impact
+- Logo assets: `assets/images/logo-black.webp` (light mode) and `logo-white.webp` (dark mode)
+
+## Subscription & Feature Gating
+
+- **Subscription Tiers**: Free, Growth ($99/mo), Institutional ($249/mo)
+- **Volunteer signup**: Restricted to Growth and Institutional plans only
+  - Backend: `POST /api/volunteers` checks org's active subscription tier, returns 403 for non-allowed tiers
+  - Frontend: Volunteer button hidden on campaign and organization detail pages when `org_tier` is not `growth` or `institutional`
+- **Public API org_tier**: `GET /api/campaigns/:id` and `GET /api/organizations/:id` return `org_tier` (via lateral join to `org_subscriptions`, defaults to `'free'`)
+- **Subscription auto-expire**: Stripe webhook handlers downgrade tier to `'free'` on:
+  - `invoice.payment_failed` — sets status to `past_due`, tier to `free`
+  - `customer.subscription.deleted` — sets status to `canceled`, tier to `free`
+  - `customer.subscription.updated` with non-active/non-trialing status — sets tier to `free`
+
+## Notes
+
+- Admin panel proxies `/api` and `/uploads` to `http://127.0.0.1:5000`
+- All binaries (tsx, vite, expo) are in root `node_modules/.bin/` — use direct paths to avoid `npx` interactive prompts
+- Admin vite is referenced as `../../node_modules/.bin/vite` when running from `apps/admin/`
+- Uploads are stored in `apps/api/uploads/`
+- Secrets are managed through Replit's Secrets tab, NOT a `.env` file
