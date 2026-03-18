@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ActivityIndicator, Pressable } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { View, Text, StyleSheet, ActivityIndicator, Pressable, Animated } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useThemeColors } from "@/context/ThemeContext";
 import AppHeader from "@/components/AppHeader";
+import Confetti from "@/components/Confetti";
 import { getApiUrl } from "@/lib/query-client";
 
 type Status = "loading" | "success" | "failed";
@@ -15,6 +16,11 @@ export default function CheckoutResultScreen() {
   const [amount, setAmount] = useState<number | null>(null);
   const [currency, setCurrency] = useState<string>("usd");
   const [errorMsg, setErrorMsg] = useState<string>("");
+
+  const checkmarkScale = useRef(new Animated.Value(0)).current;
+  const checkmarkOpacity = useRef(new Animated.Value(0)).current;
+  const contentSlide = useRef(new Animated.Value(30)).current;
+  const contentOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     async function loadStatus() {
@@ -48,6 +54,38 @@ export default function CheckoutResultScreen() {
     loadStatus();
   }, [session_id]);
 
+  useEffect(() => {
+    if (status === "success") {
+      Animated.sequence([
+        Animated.parallel([
+          Animated.spring(checkmarkScale, {
+            toValue: 1,
+            friction: 4,
+            tension: 60,
+            useNativeDriver: true,
+          }),
+          Animated.timing(checkmarkOpacity, {
+            toValue: 1,
+            duration: 400,
+            useNativeDriver: true,
+          }),
+        ]),
+        Animated.parallel([
+          Animated.timing(contentSlide, {
+            toValue: 0,
+            duration: 500,
+            useNativeDriver: true,
+          }),
+          Animated.timing(contentOpacity, {
+            toValue: 1,
+            duration: 500,
+            useNativeDriver: true,
+          }),
+        ]),
+      ]).start();
+    }
+  }, [status]);
+
   if (status === "loading") {
     return (
       <View style={[styles.container, { backgroundColor: c.background }]}>
@@ -65,45 +103,71 @@ export default function CheckoutResultScreen() {
 
   const isSuccess = status === "success";
 
+  if (isSuccess) {
+    return (
+      <View style={[styles.container, { backgroundColor: c.background }]}>
+        <Confetti />
+        <View style={styles.centerContent}>
+          <Animated.View
+            style={[
+              styles.iconCircle,
+              {
+                borderColor: c.green,
+                transform: [{ scale: checkmarkScale }],
+                opacity: checkmarkOpacity,
+              },
+            ]}
+          >
+            <Ionicons name="checkmark" size={48} color={c.green} />
+          </Animated.View>
+
+          <Animated.View
+            style={{
+              opacity: contentOpacity,
+              transform: [{ translateY: contentSlide }],
+              alignItems: "center",
+            }}
+          >
+            <Text style={[styles.title, { color: c.text }]}>Donation Complete</Text>
+            <Text style={[styles.message, { color: c.textMuted }]}>
+              Thank you for your generosity. Your donation has been processed successfully.
+            </Text>
+            {amount != null && (
+              <Text style={[styles.amount, { color: c.text }]}>
+                {(amount).toLocaleString(undefined, {
+                  style: "currency",
+                  currency: currency.toUpperCase(),
+                })}
+              </Text>
+            )}
+            <Pressable
+              style={[styles.primaryBtn, { backgroundColor: c.green }]}
+              onPress={() => router.back()}
+            >
+              <Text style={styles.primaryText}>Done</Text>
+            </Pressable>
+          </Animated.View>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.container, { backgroundColor: c.background }]}>
       <AppHeader showBack title="Donation status" showSearch={false} />
       <View style={styles.centerContent}>
-        <View
-          style={[
-            styles.iconCircle,
-            { borderColor: isSuccess ? c.green : "#FF4444" },
-          ]}
-        >
-          <Ionicons
-            name={isSuccess ? "checkmark" : "close"}
-            size={42}
-            color={isSuccess ? c.green : "#FF4444"}
-          />
+        <View style={[styles.iconCircle, { borderColor: "#FF4444" }]}>
+          <Ionicons name="close" size={42} color="#FF4444" />
         </View>
-        <Text style={[styles.title, { color: c.text }]}>
-          {isSuccess ? "Donation Successful" : "Payment Not Completed"}
-        </Text>
+        <Text style={[styles.title, { color: c.text }]}>Payment Failed</Text>
         <Text style={[styles.message, { color: c.textMuted }]}>
-          {isSuccess
-            ? "Thank you for giving through GiveBlack. Your donation has been processed."
-            : errorMsg || "Your payment did not go through. You can safely try again from the campaign."}
+          {errorMsg || "Your payment did not go through. You can safely try again from the campaign."}
         </Text>
-        {amount != null && (
-          <Text style={[styles.amount, { color: c.text }]}>
-            {(amount).toLocaleString(undefined, {
-              style: "currency",
-              currency: currency.toUpperCase(),
-            })}
-          </Text>
-        )}
         <Pressable
           style={[styles.primaryBtn, { backgroundColor: c.green }]}
           onPress={() => router.back()}
         >
-          <Text style={styles.primaryText}>
-            {isSuccess ? "Back to campaign" : "Try again"}
-          </Text>
+          <Text style={styles.primaryText}>Try Again</Text>
         </Pressable>
       </View>
     </View>
@@ -122,16 +186,17 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   iconCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 90,
+    height: 90,
+    borderRadius: 45,
     borderWidth: 3,
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: 8,
   },
   title: {
-    fontFamily: "Poppins_600SemiBold",
-    fontSize: 20,
+    fontFamily: "Poppins_700Bold",
+    fontSize: 24,
     textAlign: "center",
   },
   message: {
@@ -142,19 +207,20 @@ const styles = StyleSheet.create({
   },
   amount: {
     fontFamily: "Poppins_700Bold",
-    fontSize: 22,
+    fontSize: 28,
     marginTop: 4,
   },
   primaryBtn: {
     marginTop: 16,
     borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 32,
+    paddingVertical: 16,
+    paddingHorizontal: 48,
+    width: "100%",
+    alignItems: "center",
   },
   primaryText: {
     fontFamily: "Poppins_600SemiBold",
-    fontSize: 16,
+    fontSize: 18,
     color: "#FFFFFF",
   },
 });
-

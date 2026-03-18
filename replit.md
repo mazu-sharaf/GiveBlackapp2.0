@@ -31,17 +31,16 @@ Monorepo with npm workspaces:
 - **Admin**: `vite`, `@vitejs/plugin-react-swc`, `tailwindcss`, `@radix-ui/*`, `recharts`, `react-router-dom`
 - **Mobile**: `expo`, `react-native`, `expo-router`, `@stripe/stripe-react-native`, `@tanstack/react-query`
 
-## VPS Proxy Mode
+## VPS Proxy Mode (Optional)
 
-When `VPS_BACKEND_URL` is set (currently `https://giveblack.mawa.pro/app`), the local Fastify backend acts as a proxy:
+When `VPS_BACKEND_URL` is set, the local Fastify backend acts as a proxy:
 - `/api/*` requests are forwarded to the VPS backend
 - `/uploads/*` requests are forwarded to the VPS backend
 - Local database initialization is skipped
-- The health endpoint (`/health`) still runs locally
+- Stripe routes are NOT registered locally (proxied to VPS to avoid JWT mismatch)
 - Org-scoped routes (`/api/org/*`) are registered BEFORE the proxy and run locally with local DB
-- This avoids CORS issues since the Expo web app talks to `localhost:5000`
 
-To switch back to local backend mode, remove the `VPS_BACKEND_URL` environment variable.
+Currently running in **standalone mode** (no VPS proxy) with local PostgreSQL database.
 
 ## Org-Scoped API Routes
 
@@ -91,6 +90,18 @@ Seed data loaded from `apps/api/src/db/seed.sql`.
   - `invoice.payment_failed` — sets status to `past_due`, tier to `free`
   - `customer.subscription.deleted` — sets status to `canceled`, tier to `free`
   - `customer.subscription.updated` with non-active/non-trialing status — sets tier to `free`
+
+## Donation Flow
+
+The donate screen (`app/donate/[orgId].tsx`) has a multi-step flow:
+1. **Amount selection** — preset amounts ($5–$200), anonymous toggle
+2. **Fee breakdown** — shows platform fee (3%), optional Education Reinvestment (0–10%, default 5%), optional Education Endowment (0–2%, default 1%), with toggles and dot sliders
+3. **Payment processing** — Stripe checkout via WebBrowser
+4. **Success** — confetti animation + donation receipt card (donor, org, date, reference, breakdown, Download/Share/Done)
+
+The confetti component is at `components/Confetti.tsx` — pure React Native Animated API, 50 pieces with random colors/shapes.
+
+The checkout result screen (`app/checkout-result.tsx`) also uses confetti animation on success.
 
 ## Notes
 
