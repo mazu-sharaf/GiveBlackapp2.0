@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { dbQuery, fetchCategories } from "@/lib/api";
+import { dbQuery, fetchCategories, resolveImageUrl } from "@/lib/api";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -140,7 +140,7 @@ export default function OrganizationsPage() {
                 <CardContent className="p-4 space-y-3">
                   <div className="flex items-center gap-3">
                     <div className="h-12 w-12 rounded-lg flex items-center justify-center text-white text-sm font-bold shrink-0 overflow-hidden" style={{ backgroundColor: org.image_color || "#333" }}>
-                      {org.image_url ? <img src={org.image_url} alt="" className="h-full w-full object-cover" /> : (org.initials || org.name?.slice(0, 2).toUpperCase())}
+                      {org.image_url ? <img src={resolveImageUrl(org.image_url)} alt="" className="h-full w-full object-cover" /> : (org.initials || org.name?.slice(0, 2).toUpperCase())}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold truncate">{org.name}</p>
@@ -190,7 +190,7 @@ export default function OrganizationsPage() {
                         <TableCell>
                           <div className="flex items-center gap-3">
                             <div className="h-10 w-10 rounded-lg flex items-center justify-center text-white text-sm font-bold shrink-0 overflow-hidden" style={{ backgroundColor: org.image_color || "#333" }}>
-                              {org.image_url ? <img src={org.image_url} alt="" className="h-full w-full object-cover" /> : (org.initials || org.name?.slice(0, 2).toUpperCase())}
+                              {org.image_url ? <img src={resolveImageUrl(org.image_url)} alt="" className="h-full w-full object-cover" /> : (org.initials || org.name?.slice(0, 2).toUpperCase())}
                             </div>
                             <div className="min-w-0">
                               <p className="font-medium truncate">{org.name}</p>

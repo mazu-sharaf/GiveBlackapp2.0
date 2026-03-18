@@ -1,6 +1,12 @@
 const API_URL = import.meta.env.VITE_API_URL || "";
 const TOKEN_KEY = "gb_admin_api_token";
 
+export function resolveImageUrl(url?: string | null): string {
+  if (!url) return "";
+  if (url.startsWith("http")) return url;
+  return `${API_URL.replace(/\/$/, "")}${url}`;
+}
+
 export function getApiToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }

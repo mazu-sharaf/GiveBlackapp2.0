@@ -192,9 +192,9 @@ export default function CampaignPublicPage() {
           <div className="lg:col-span-3 space-y-6">
             <div className="relative rounded-2xl overflow-hidden aspect-video">
               {campaign.main_image_url ? (
-                <img src={campaign.main_image_url} alt={campaign.title} className="w-full h-full object-cover" />
+                <img src={campaign.main_image_url?.startsWith("http") ? campaign.main_image_url : `${API_URL}${campaign.main_image_url}`} alt={campaign.title} className="w-full h-full object-cover" />
               ) : campaign.org_image_url ? (
-                <img src={campaign.org_image_url} alt={campaign.org_name} className="w-full h-full object-cover" />
+                <img src={campaign.org_image_url?.startsWith("http") ? campaign.org_image_url : `${API_URL}${campaign.org_image_url}`} alt={campaign.org_name} className="w-full h-full object-cover" />
               ) : (
                 <div
                   className="w-full h-full flex items-center justify-center"
@@ -211,7 +211,7 @@ export default function CampaignPublicPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {campaign.gallery.map((img) => (
                     <div key={img.id} className="rounded-lg overflow-hidden aspect-square bg-muted">
-                      <img src={img.image_url} alt={img.caption || "Campaign photo"} className="h-full w-full object-cover" />
+                      <img src={img.image_url?.startsWith("http") ? img.image_url : `${API_URL}${img.image_url}`} alt={img.caption || "Campaign photo"} className="h-full w-full object-cover" />
                     </div>
                   ))}
                 </div>

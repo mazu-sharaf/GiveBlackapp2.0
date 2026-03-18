@@ -88,6 +88,16 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
+const API_BASE = (process.env.EXPO_PUBLIC_API_URL || "").replace(/\/+$/, "");
+
+function resolveImg(url: unknown): string | undefined {
+  if (url == null) return undefined;
+  const s = String(url);
+  if (!s) return undefined;
+  if (s.startsWith("http://") || s.startsWith("https://")) return s;
+  return `${API_BASE}${s.startsWith("/") ? "" : "/"}${s}`;
+}
+
 function normalizeOrg(raw: Record<string, unknown>): Organization {
   return {
     id: String(raw.id),
@@ -100,10 +110,10 @@ function normalizeOrg(raw: Record<string, unknown>): Organization {
     categoryId: raw.category_id != null ? String(raw.category_id) : raw.categoryId != null ? String(raw.categoryId) : undefined,
     category_id: raw.category_id != null ? String(raw.category_id) : undefined,
     featured: Boolean(raw.featured),
-    image_url: raw.image_url != null ? String(raw.image_url) : undefined,
-    imageUrl: raw.image_url != null ? String(raw.image_url) : raw.imageUrl != null ? String(raw.imageUrl) : undefined,
-    thumbnail_url: raw.thumbnail_url != null ? String(raw.thumbnail_url) : undefined,
-    thumbnailUrl: raw.thumbnail_url != null ? String(raw.thumbnail_url) : raw.thumbnailUrl != null ? String(raw.thumbnailUrl) : undefined,
+    image_url: resolveImg(raw.image_url),
+    imageUrl: resolveImg(raw.image_url ?? raw.imageUrl),
+    thumbnail_url: resolveImg(raw.thumbnail_url),
+    thumbnailUrl: resolveImg(raw.thumbnail_url ?? raw.thumbnailUrl),
     initials: raw.initials != null ? String(raw.initials) : undefined,
     image_color: raw.image_color != null ? String(raw.image_color) : undefined,
     imageColor: raw.image_color != null ? String(raw.image_color) : raw.imageColor != null ? String(raw.imageColor) : undefined,
@@ -117,7 +127,7 @@ function normalizeCampaign(raw: Record<string, unknown>): Campaign {
     description: raw.description != null ? String(raw.description) : undefined,
     story: raw.story != null ? String(raw.story) : undefined,
     about: raw.about != null ? String(raw.about) : undefined,
-    mainImageUrl: raw.main_image_url != null ? String(raw.main_image_url) : undefined,
+    mainImageUrl: resolveImg(raw.main_image_url),
     location: raw.location != null ? String(raw.location) : undefined,
     goal: Number(raw.goal ?? 0),
     raised: Number(raw.raised ?? 0),
@@ -125,7 +135,7 @@ function normalizeCampaign(raw: Record<string, unknown>): Campaign {
     status: String(raw.status ?? "active"),
     organizationId: String(raw.organization_id ?? ""),
     orgName: String(raw.org_name ?? ""),
-    orgImageUrl: raw.org_image_url != null ? String(raw.org_image_url) : undefined,
+    orgImageUrl: resolveImg(raw.org_image_url),
     orgInitials: raw.org_initials != null ? String(raw.org_initials) : undefined,
     orgImageColor: raw.org_image_color != null ? String(raw.org_image_color) : undefined,
     orgVerified: raw.org_verified != null ? Boolean(raw.org_verified) : undefined,

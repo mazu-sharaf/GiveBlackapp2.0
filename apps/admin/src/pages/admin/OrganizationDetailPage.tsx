@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { dbQuery, dbQuerySingle, dbMutate, fetchCategories } from "@/lib/api";
+import { dbQuery, dbQuerySingle, dbMutate, fetchCategories, resolveImageUrl } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -137,7 +137,7 @@ export default function OrganizationDetailPage() {
             <div className="flex items-center gap-4">
               <div className="h-20 w-20 rounded-xl border-2 border-dashed border-border flex items-center justify-center overflow-hidden bg-muted">
                 {form.image_url ? (
-                  <img src={form.image_url} alt="Org" className="h-full w-full object-cover" />
+                  <img src={resolveImageUrl(form.image_url)} alt="Org" className="h-full w-full object-cover" />
                 ) : (
                   <div className="h-full w-full flex items-center justify-center text-lg font-bold text-white" style={{ backgroundColor: form.image_color }}>
                     {form.initials || "?"}
@@ -159,7 +159,7 @@ export default function OrganizationDetailPage() {
             <Label>Cover / Banner Image</Label>
             <div className="w-full h-32 rounded-lg border-2 border-dashed border-border flex items-center justify-center overflow-hidden bg-muted">
               {form.cover_image_url ? (
-                <img src={form.cover_image_url} alt="Cover" className="h-full w-full object-cover" />
+                <img src={resolveImageUrl(form.cover_image_url)} alt="Cover" className="h-full w-full object-cover" />
               ) : (
                 <div className="text-muted-foreground text-sm flex flex-col items-center gap-1">
                   <ImagePlus className="h-6 w-6" />

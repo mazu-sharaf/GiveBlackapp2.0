@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { dbQuery, dbMutate } from "@/lib/api";
+import { dbQuery, dbMutate, resolveImageUrl } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -355,7 +355,7 @@ export default function CampaignDetailPage() {
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   {gallery.map((img) => (
                     <div key={img.id} className="relative group rounded-lg overflow-hidden">
-                      <img src={img.image_url} alt={img.caption || ""} className="w-full h-32 object-cover" />
+                      <img src={resolveImageUrl(img.image_url)} alt={img.caption || ""} className="w-full h-32 object-cover" />
                       <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                         <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => removeGalleryImage(img.id)}>
                           <Trash2 className="h-4 w-4" />
@@ -378,7 +378,7 @@ export default function CampaignDetailPage() {
             <CardContent className="space-y-3">
               {form.main_image_url ? (
                 <div className="relative rounded-lg overflow-hidden">
-                  <img src={form.main_image_url} alt="Main" className="w-full h-48 object-cover" />
+                  <img src={resolveImageUrl(form.main_image_url)} alt="Main" className="w-full h-48 object-cover" />
                   <Button
                     variant="destructive"
                     size="icon"

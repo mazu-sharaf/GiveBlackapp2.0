@@ -137,10 +137,22 @@ Standalone web pages served by the backend for direct campaign donations (no app
 
 Route file: `apps/api/src/routes/campaign-page.ts`
 
+## Organization Logos
+
+All 10 organizations have AI-generated logo images stored at `uploads/logo-{org-slug}.png` and referenced in the database as `/uploads/logo-{org-slug}.png`. The mobile app resolves relative image URLs via `resolveImg()` in `context/AppContext.tsx` (prepends `EXPO_PUBLIC_API_URL`). The admin panel uses `resolveImageUrl()` from `apps/admin/src/lib/api.ts` (prepends `VITE_API_URL`).
+
+## Image Loading Optimization
+
+All `Image` components across the mobile app use `expo-image` with:
+- `cachePolicy="memory-disk"` for aggressive caching
+- `transition={200}` for smooth fade-in
+- `placeholder={{ blurhash: "..." }}` for instant blurred preview on campaign images
+- `recyclingKey` for proper list recycling
+
 ## Notes
 
 - Admin panel proxies `/api` and `/uploads` to `http://127.0.0.1:5000`
 - All binaries (tsx, vite, expo) are in root `node_modules/.bin/` — use direct paths to avoid `npx` interactive prompts
 - Admin vite is referenced as `../../node_modules/.bin/vite` when running from `apps/admin/`
-- Uploads are stored in `apps/api/uploads/`
+- Uploads are stored in `uploads/` (root-level, served by Fastify static plugin)
 - Secrets are managed through Replit's Secrets tab, NOT a `.env` file
