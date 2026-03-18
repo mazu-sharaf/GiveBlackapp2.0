@@ -120,37 +120,46 @@ export default function CheckoutResultScreen() {
     ? amount.toLocaleString(undefined, { style: "currency", currency: currency.toUpperCase() })
     : "";
 
+  async function buildReceiptPdfParams() {
+    return new URLSearchParams({
+      orgName,
+      donorName,
+      date: dateStr,
+      reference: donationRef,
+      amount: String(amount || 0),
+      netToOrg: String(amount || 0),
+      platformFee: "0",
+      educationAmount: "0",
+      endowmentAmount: "0",
+    });
+  }
+
   async function handleDownloadReceipt() {
     try {
-      const html = buildReceiptHtml({
-        donorName,
-        orgName,
-        dateStr,
-        reference: donationRef,
-        totalCharged: amount || 0,
-        currency,
-      });
-
-      const { uri } = await Print.printToFileAsync({ html, base64: false });
-
       if (Platform.OS === "web") {
+        const base = getApiUrl().replace(/\/$/, "");
+        const params = await buildReceiptPdfParams();
+        const res = await fetch(`${base}/receipt-pdf?${params}`);
+        if (!res.ok) throw new Error("PDF generation failed");
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
-        link.href = uri;
+        link.href = url;
         link.download = `GiveBlack-Receipt-${donationRef}.pdf`;
+        document.body.appendChild(link);
         link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
         return;
       }
 
+      const html = buildReceiptHtml({ donorName, orgName, dateStr, reference: donationRef, totalCharged: amount || 0, currency });
+      const { uri } = await Print.printToFileAsync({ html, base64: false });
       const newUri = `${FileSystem.documentDirectory}GiveBlack-Receipt-${donationRef}.pdf`;
       await FileSystem.moveAsync({ from: uri, to: newUri });
-
       const canShare = await Sharing.isAvailableAsync();
       if (canShare) {
-        await Sharing.shareAsync(newUri, {
-          mimeType: "application/pdf",
-          dialogTitle: "Save Donation Receipt",
-          UTI: "com.adobe.pdf",
-        });
+        await Sharing.shareAsync(newUri, { mimeType: "application/pdf", dialogTitle: "Save Donation Receipt", UTI: "com.adobe.pdf" });
       } else {
         Alert.alert("Saved", `Receipt saved to ${newUri}`);
       }
@@ -162,22 +171,30 @@ export default function CheckoutResultScreen() {
 
   async function handleShareReceipt() {
     try {
-      const shareMessage = `I just donated ${displayAmount} to ${orgName} through GiveBlack! 🖤\n\nReference: ${donationRef}\n\nSupport Black education at giveblack.mawa.pro`;
-
       if (Platform.OS === "web") {
-        if (navigator.share) {
-          await navigator.share({ title: "GiveBlack Donation", text: shareMessage });
+        const base = getApiUrl().replace(/\/$/, "");
+        const params = await buildReceiptPdfParams();
+        const res = await fetch(`${base}/receipt-pdf?${params}`);
+        if (!res.ok) throw new Error("PDF generation failed");
+        const blob = await res.blob();
+        const file = new File([blob], `GiveBlack-Receipt-${donationRef}.pdf`, { type: "application/pdf" });
+        if ((navigator as any).canShare?.({ files: [file] })) {
+          await (navigator as any).share({ files: [file], title: "GiveBlack Donation Receipt", text: `Donation receipt ${donationRef}` });
         } else {
-          await navigator.clipboard.writeText(shareMessage);
-          Alert.alert("Copied!", "Receipt details copied to clipboard.");
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `GiveBlack-Receipt-${donationRef}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
         }
         return;
       }
 
-      await Share.share({
-        message: shareMessage,
-        title: "GiveBlack Donation Receipt",
-      });
+      const shareMessage = `I just donated ${displayAmount} to ${orgName} through GiveBlack! 🖤\n\nReference: ${donationRef}\n\nSupport Black education at giveblack.mawa.pro`;
+      await Share.share({ message: shareMessage, title: "GiveBlack Donation Receipt" });
     } catch {}
   }
 
