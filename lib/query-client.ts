@@ -1,8 +1,8 @@
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const TOKEN_KEY = "gb_access_token";
-const REFRESH_TOKEN_KEY = "gb_refresh_token";
+const TOKEN_KEY = "@gb_access_token";
+const REFRESH_TOKEN_KEY = "@gb_refresh_token";
 
 export function getApiUrl(): string {
   const envUrl = process.env.EXPO_PUBLIC_API_URL || "";

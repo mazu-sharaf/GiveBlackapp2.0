@@ -103,13 +103,15 @@ The confetti component is at `components/Confetti.tsx` — pure React Native Ani
 
 The checkout result screen (`app/checkout-result.tsx`) also uses confetti animation on success with receipt download/share.
 
-**Hybrid Payment Flow** (`lib/stripe-confirm.ts`):
-- `isNativeStripeAvailable()` checks if native Stripe SDK loads
-- `confirmStripePayment()` returns `NATIVE_UNAVAILABLE` sentinel to trigger web fallback
+**Hybrid Payment Flow** (platform-split modules):
+- `lib/stripe-confirm.ts` (web) — pure stub, always returns `NATIVE_UNAVAILABLE` (never imports `@stripe/stripe-react-native` to avoid Metro web bundling crash)
+- `lib/stripe-confirm.native.ts` (native) — real native Stripe PaymentSheet implementation via `@stripe/stripe-react-native`
 - On native devices: tries PaymentSheet → if unavailable → web checkout via `expo-web-browser`
 - On web: always uses Stripe Checkout URL redirect
 - Receipt **Download** generates PDF via `expo-print` and shares via `expo-sharing`
 - Receipt **Share** uses `react-native Share` API (native) or Web Share API / clipboard (web)
+
+**Token Storage Keys**: Both `context/AuthContext.tsx` and `lib/query-client.ts` must use `@gb_access_token` and `@gb_refresh_token` for AsyncStorage keys. Mismatched keys break token refresh and cause 401 errors on all authenticated API calls.
 
 ## Notes
 
