@@ -17,10 +17,13 @@ export default function OrgAvatar({
   initials,
   imageColor,
   size = 48,
-  fontSize = 14,
+  fontSize,
 }: OrgAvatarProps) {
   const src = thumbnailUrl || imageUrl;
   const borderRadius = size / 2;
+  const autoFontSize = fontSize ?? Math.max(10, Math.floor(size * 0.33));
+  const displayInitials = initials?.trim() || "?";
+  const bgColor = imageColor || "#37474F";
   const [imgError, setImgError] = useState(false);
 
   if (src && !imgError) {
@@ -46,7 +49,7 @@ export default function OrgAvatar({
         width: size,
         height: size,
         borderRadius,
-        backgroundColor: imageColor,
+        backgroundColor: bgColor,
         alignItems: "center",
         justifyContent: "center",
       }}
@@ -54,11 +57,12 @@ export default function OrgAvatar({
       <Text
         style={{
           fontFamily: "Poppins_700Bold",
-          fontSize,
+          fontSize: autoFontSize,
           color: "#FFFFFF",
+          letterSpacing: 0.5,
         }}
       >
-        {initials}
+        {displayInitials}
       </Text>
     </View>
   );

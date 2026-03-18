@@ -89,6 +89,27 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
+const AVATAR_COLORS = [
+  "#2E7D32", "#1565C0", "#6A1B9A", "#00695C", "#BF360C",
+  "#4527A0", "#AD1457", "#37474F", "#558B2F", "#0277BD",
+];
+
+function getInitialsFromName(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return "?";
+  const skip = new Set(["of", "for", "the", "and", "in", "at", "a", "an", "to"]);
+  const words = trimmed.split(/\s+/).filter((w) => w.length > 0 && !skip.has(w.toLowerCase()));
+  if (words.length === 0) return trimmed.slice(0, 2).toUpperCase();
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+function getAvatarColor(seed: string): string {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+}
+
 function getImgBase(): string {
   const envUrl = (process.env.EXPO_PUBLIC_API_URL || "").replace(/\/+$/, "");
   if (Platform.OS === "web" && typeof window !== "undefined") {
@@ -125,9 +146,9 @@ function normalizeOrg(raw: Record<string, unknown>): Organization {
     imageUrl: resolveImg(raw.image_url ?? raw.imageUrl),
     thumbnail_url: resolveImg(raw.thumbnail_url),
     thumbnailUrl: resolveImg(raw.thumbnail_url ?? raw.thumbnailUrl),
-    initials: raw.initials != null ? String(raw.initials) : undefined,
-    image_color: raw.image_color != null ? String(raw.image_color) : undefined,
-    imageColor: raw.image_color != null ? String(raw.image_color) : raw.imageColor != null ? String(raw.imageColor) : undefined,
+    initials: raw.initials != null ? String(raw.initials) : getInitialsFromName(String(raw.name ?? "")),
+    image_color: raw.image_color != null ? String(raw.image_color) : getAvatarColor(String(raw.id ?? raw.name ?? "")),
+    imageColor: raw.image_color != null ? String(raw.image_color) : raw.imageColor != null ? String(raw.imageColor) : getAvatarColor(String(raw.id ?? raw.name ?? "")),
   };
 }
 
