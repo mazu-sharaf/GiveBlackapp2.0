@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
+import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getApiUrl } from "@/lib/query-client";
 import { useAuth } from "./AuthContext";
@@ -88,14 +89,24 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
-const API_BASE = (process.env.EXPO_PUBLIC_API_URL || "").replace(/\/+$/, "");
+function getImgBase(): string {
+  const envUrl = (process.env.EXPO_PUBLIC_API_URL || "").replace(/\/+$/, "");
+  if (Platform.OS === "web" && typeof window !== "undefined") {
+    if (envUrl && !envUrl.includes("localhost")) return envUrl;
+    const host = window.location.hostname;
+    const protocol = window.location.protocol;
+    return `${protocol}//${host}:5000`;
+  }
+  return envUrl;
+}
 
 function resolveImg(url: unknown): string | undefined {
   if (url == null) return undefined;
   const s = String(url);
   if (!s) return undefined;
   if (s.startsWith("http://") || s.startsWith("https://")) return s;
-  return `${API_BASE}${s.startsWith("/") ? "" : "/"}${s}`;
+  const base = getImgBase();
+  return `${base}${s.startsWith("/") ? "" : "/"}${s}`;
 }
 
 function normalizeOrg(raw: Record<string, unknown>): Organization {
