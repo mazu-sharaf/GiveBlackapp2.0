@@ -127,7 +127,6 @@ export function buildServer() {
   app.register(healthRoutes);
   app.register(orgCampaignRoutes);
   app.register(uploadRoutes);
-  app.register(stripeRoutes);
 
   const vpsBackendUrl = process.env.VPS_BACKEND_URL;
   if (vpsBackendUrl) {
@@ -148,6 +147,7 @@ export function buildServer() {
       websocket: false,
     });
   } else {
+    app.register(stripeRoutes);
     app.register(publicRoutes);
     app.register(authRoutes);
     app.register(donorsRoutes);
