@@ -32,73 +32,7 @@ function generateReference() {
   return result;
 }
 
-function buildReceiptHtml(params: {
-  donorName: string;
-  orgName: string;
-  dateStr: string;
-  reference: string;
-  orgAmount: number;
-  platformFee: number;
-  educationContribution: number;
-  endowmentContribution: number;
-  totalCharged: number;
-}) {
-  const rows = [
-    { label: "Donor", value: params.donorName },
-    { label: "Organization", value: params.orgName },
-    { label: "Date", value: params.dateStr },
-    { label: "Reference", value: params.reference },
-  ];
-
-  const feeRows = [
-    { label: `Amount to ${params.orgName}`, value: `$${params.orgAmount.toFixed(2)}`, color: "#059669" },
-    { label: "Platform Fee (3%)", value: `$${params.platformFee.toFixed(2)}`, color: "#333" },
-  ];
-  if (params.educationContribution > 0) {
-    feeRows.push({ label: "Education Reinvestment", value: `$${params.educationContribution.toFixed(2)}`, color: "#333" });
-  }
-  if (params.endowmentContribution > 0) {
-    feeRows.push({ label: "Education Endowment", value: `$${params.endowmentContribution.toFixed(2)}`, color: "#333" });
-  }
-
-  return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;margin:0;padding:40px 24px;background:#fff;color:#111;}
-  .header{text-align:center;margin-bottom:32px;}
-  .check{width:64px;height:64px;border:3px solid #059669;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:32px;color:#059669;}
-  h1{font-size:24px;margin:0 0 4px;}
-  .sub{color:#666;font-size:14px;}
-  .card{background:#f9fafb;border-radius:12px;padding:20px;margin-bottom:24px;}
-  .brand-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
-  .badge{width:36px;height:36px;background:#059669;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;}
-  .brand-name{font-weight:700;font-size:15px;}
-  .brand-label{font-size:10px;letter-spacing:1px;color:#666;text-transform:uppercase;}
-  .divider{height:1px;background:#e5e7eb;margin:12px 0;}
-  .row{display:flex;justify-content:space-between;padding:6px 0;font-size:13px;}
-  .row .label{color:#666;}
-  .row .val{font-weight:600;}
-  .total .val{font-size:18px;font-weight:700;}
-</style></head><body>
-<div class="header">
-  <div class="check">✓</div>
-  <h1>Donation Complete</h1>
-  <p class="sub">Thank you for your generosity</p>
-</div>
-<div class="card">
-  <div class="brand-row">
-    <div class="badge">GB</div>
-    <div><div class="brand-name">GiveBlack</div><div class="brand-label">Donation Receipt</div></div>
-  </div>
-  <div class="divider"></div>
-  ${rows.map(r => `<div class="row"><span class="label">${r.label}</span><span class="val">${r.value}</span></div>`).join("")}
-  <div class="divider"></div>
-  ${feeRows.map(r => `<div class="row"><span class="label">${r.label}</span><span class="val" style="color:${r.color}">${r.value}</span></div>`).join("")}
-  <div class="divider"></div>
-  <div class="row total"><span class="label" style="font-weight:700">Total Charged</span><span class="val">$${params.totalCharged.toFixed(2)}</span></div>
-</div>
-</body></html>`;
-}
+import { buildReceiptHtml } from "@/lib/receipt-html";
 
 export default function DonateScreen() {
   const { orgId } = useLocalSearchParams<{ orgId: string }>();
