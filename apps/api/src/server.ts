@@ -20,6 +20,7 @@ import { adminCompatRoutes } from "./routes/admin-compat.js";
 import { receiptPdfRoutes } from "./routes/receipt-pdf.js";
 import { orgCampaignRoutes } from "./routes/org-campaigns.js";
 import { uploadRoutes } from "./routes/upload.js";
+import { campaignPageRoutes } from "./routes/campaign-page.js";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -127,6 +128,7 @@ export function buildServer() {
   app.register(healthRoutes);
   app.register(orgCampaignRoutes);
   app.register(uploadRoutes);
+  app.register(campaignPageRoutes);
 
   const vpsBackendUrl = process.env.VPS_BACKEND_URL;
   if (vpsBackendUrl) {

@@ -140,8 +140,11 @@ export default function DonationsPage() {
                     <TableRow key={String(d.id)} className="cursor-pointer hover:bg-muted/50" onClick={() => d.user_email && navigate(`/donors/${encodeURIComponent(String(d.user_email))}`)}>
                       <TableCell>
                         <div className="min-w-0">
-                          <p className="font-medium truncate">{String(d.donor_name || "Unknown")}</p>
-                          <p className="text-xs text-muted-foreground truncate">{String(d.user_email || "")}</p>
+                          <p className="font-medium truncate">
+                            {String(d.donor_name || "Unknown")}
+                            {d.is_anonymous && <span className="ml-1.5 text-[10px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded-full font-medium">Anonymous</span>}
+                          </p>
+                          <p className="text-xs text-muted-foreground truncate">{d.is_anonymous ? "—" : String(d.user_email || "")}</p>
                         </div>
                       </TableCell>
                       <TableCell className="text-muted-foreground truncate max-w-[150px]">{String(d.org_name || "--")}</TableCell>

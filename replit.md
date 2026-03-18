@@ -113,6 +113,30 @@ The checkout result screen (`app/checkout-result.tsx`) also uses confetti animat
 
 **Token Storage Keys**: Both `context/AuthContext.tsx` and `lib/query-client.ts` must use `@gb_access_token` and `@gb_refresh_token` for AsyncStorage keys. Mismatched keys break token refresh and cause 401 errors on all authenticated API calls.
 
+## Public Campaign Donation Page
+
+Standalone web pages served by the backend for direct campaign donations (no app required):
+
+- **`/c/:campaignId`** — Campaign donation page with:
+  - Campaign info (title, org, progress bar, description)
+  - Amount selection (preset buttons + custom input)
+  - Anonymous toggle (hides name/email fields when enabled)
+  - Name/Email fields for non-anonymous donors
+  - Fee breakdown (3% platform fee)
+  - Stripe Checkout redirect via `/api/payments/public-donate-checkout` (no auth required)
+
+- **`/c/:campaignId/thank-you`** — Post-payment receipt page with:
+  - Donation receipt (amount, donor, campaign, org, date, reference)
+  - Shows "Anonymous" for anonymous donors
+  - App Store and Google Play download buttons
+  - No navigation to other app pages — standalone
+
+- **`/api/payments/public-donate-checkout`** — Public endpoint (no auth) that creates Stripe Checkout sessions for campaign page donations. Supports anonymous donations with `is_anonymous` flag.
+
+- **Admin panel** — Donations page shows "Anonymous" badge for anonymous donors, hides email for anonymous entries.
+
+Route file: `apps/api/src/routes/campaign-page.ts`
+
 ## Notes
 
 - Admin panel proxies `/api` and `/uploads` to `http://127.0.0.1:5000`

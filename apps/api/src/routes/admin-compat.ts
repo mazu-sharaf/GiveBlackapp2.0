@@ -622,7 +622,12 @@ export const adminCompatRoutes: FastifyPluginAsync = async (app) => {
       );
       const total = Number(countRes.rows[0]?.c ?? 0);
       const result = await db.query(
-        `select d.*, u.full_name as donor_name, o.name as org_name,
+        `select d.*,
+                case when d.is_anonymous then 'Anonymous Donor'
+                     else coalesce(d.donor_name, u.full_name, 'Unknown')
+                end as donor_name,
+                coalesce(d.donor_email, u.email) as user_email,
+                o.name as org_name,
                 coalesce(ds.platform_fee, 0) as platform_fee,
                 coalesce(ds.net_to_org, 0) as net_to_org
          from donations d
