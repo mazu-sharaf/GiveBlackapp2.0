@@ -1,6 +1,9 @@
 import type { FastifyPluginAsync } from "fastify";
 import { db } from "../lib/db.js";
 
+const WEBSITE = "https://giveblackapp.com";
+const SUPPORT_EMAIL = "info@giveblackapp.com";
+
 export const receiptPdfRoutes: FastifyPluginAsync = async (app) => {
   app.get("/receipt-pdf", async (request, reply) => {
     const q = request.query as Record<string, string>;
@@ -8,19 +11,19 @@ export const receiptPdfRoutes: FastifyPluginAsync = async (app) => {
 
     let orgName: string;
     let donorName: string;
+    let isAnonymous: boolean;
     let date: string;
     let reference: string;
     let amount: number;
     let netToOrg: number;
     let platformFee: number;
-    let absorbedFees: boolean;
     let educationAmount: number;
     let endowmentAmount: number;
 
     if (donationId) {
       const res = await db.query(
         `select d.id, d.amount, d.currency, d.paid_at, d.created_at,
-                d.donor_name, d.donor_email, d.stripe_payment_intent_id,
+                d.donor_name, d.donor_email, d.is_anonymous, d.stripe_payment_intent_id,
                 o.name as org_name, o.absorb_fees
          from donations d
          left join organizations o on o.id = d.org_id
@@ -33,27 +36,27 @@ export const receiptPdfRoutes: FastifyPluginAsync = async (app) => {
         return reply.code(404).send({ error: "Donation not found or not yet completed" });
       }
 
+      isAnonymous = Boolean(row.is_anonymous);
       orgName = (row.org_name as string) || "Organization";
-      donorName = (row.donor_name as string) || "Donor";
+      donorName = isAnonymous ? "Anonymous Donor" : ((row.donor_name as string) || "Donor");
       const paidDate = row.paid_at ? new Date(row.paid_at as string) : new Date(row.created_at as string);
       date = paidDate.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
       reference = (row.stripe_payment_intent_id as string || row.id as string).slice(-12).toUpperCase();
       amount = Number(row.amount);
       const absorbed = Boolean(row.absorb_fees);
-      absorbedFees = absorbed;
       platformFee = absorbed ? amount * 0.05 : 0;
       netToOrg = amount - platformFee;
       educationAmount = amount * 0.05;
       endowmentAmount = amount * 0.01;
     } else {
+      isAnonymous = q.isAnonymous === "true";
       orgName = q.orgName || "Organization";
-      donorName = q.donorName || "Donor";
+      donorName = isAnonymous ? "Anonymous Donor" : (q.donorName || "Donor");
       date = q.date || new Date().toLocaleDateString();
       reference = q.reference || "N/A";
       amount = parseFloat(q.amount || "0");
       netToOrg = parseFloat(q.netToOrg || "0");
       platformFee = parseFloat(q.platformFee || "0");
-      absorbedFees = q.absorbedFees === "true";
       educationAmount = parseFloat(q.educationAmount || "0");
       endowmentAmount = parseFloat(q.endowmentAmount || "0");
     }
@@ -76,74 +79,77 @@ export const receiptPdfRoutes: FastifyPluginAsync = async (app) => {
     const green = "#059669";
     const darkBg = "#111111";
     const gray = "#888888";
+    const black = "#111111";
+    const lightGray = "#e0e0e0";
 
+    // ── Header ──────────────────────────────────────────────────────────
     doc.rect(0, 0, doc.page.width, 120).fill(darkBg);
-    doc.fontSize(28).fillColor("#ffffff").text("GiveBlack", 50, 40, { align: "left" });
-    doc.fontSize(12).fillColor(green).text("Donation Receipt", 50, 75, { align: "left" });
+    doc.fontSize(28).fillColor("#ffffff").text("GiveBlack", 50, 38, { align: "left" });
+    doc.fontSize(12).fillColor(green).text("Donation Receipt", 50, 76, { align: "left" });
 
-    doc.fillColor("#333333");
-
+    // ── Donor / org details ─────────────────────────────────────────────
     let y = 150;
 
-    doc.fontSize(11).fillColor(gray).text("Date", 50, y);
-    doc.fontSize(12).fillColor("#111111").text(date, 200, y);
-    y += 25;
+    const labelX = 50;
+    const valueX = 220;
 
-    doc.fontSize(11).fillColor(gray).text("Reference", 50, y);
-    doc.fontSize(12).fillColor("#111111").text(reference, 200, y);
-    y += 25;
-
-    doc.fontSize(11).fillColor(gray).text("Donor", 50, y);
-    doc.fontSize(12).fillColor("#111111").text(donorName, 200, y);
-    y += 25;
-
-    doc.fontSize(11).fillColor(gray).text("Organization", 50, y);
-    doc.fontSize(12).fillColor("#111111").text(orgName, 200, y);
-    y += 40;
-
-    doc.moveTo(50, y).lineTo(545, y).strokeColor("#e0e0e0").stroke();
-    y += 20;
-
-    doc.fontSize(14).fillColor("#111111").text("Donation Summary", 50, y);
-    y += 30;
-
-    doc.fontSize(11).fillColor(gray).text("Total Amount", 50, y);
-    doc.fontSize(12).fillColor("#111111").text(`$${amount.toFixed(2)}`, 400, y, { width: 145, align: "right" });
-    y += 25;
-
-    if (platformFee > 0) {
-      doc.fontSize(11).fillColor(gray).text(absorbedFees ? "Platform Fee (absorbed by org)" : "Platform Fee", 50, y);
-      doc.fontSize(12).fillColor("#111111").text(`$${platformFee.toFixed(2)}`, 400, y, { width: 145, align: "right" });
-      y += 25;
+    function row(label: string, value: string, valueColor = black) {
+      doc.fontSize(11).fillColor(gray).text(label, labelX, y);
+      doc.fontSize(12).fillColor(valueColor).text(value, valueX, y);
+      y += 26;
     }
 
-    doc.fontSize(11).fillColor(gray).text("Net to Organization", 50, y);
-    doc.fontSize(12).fillColor(green).text(`$${netToOrg.toFixed(2)}`, 400, y, { width: 145, align: "right" });
-    y += 25;
+    row("Date", date);
+    row("Reference", reference);
+    row("Donor", donorName);
+    row("Organization", orgName);
 
-    if (educationAmount > 0) {
-      doc.fontSize(11).fillColor(gray).text("Education Investment", 50, y);
-      doc.fontSize(12).fillColor("#111111").text(`$${educationAmount.toFixed(2)}`, 400, y, { width: 145, align: "right" });
-      y += 25;
+    // ── Divider ─────────────────────────────────────────────────────────
+    y += 10;
+    doc.moveTo(50, y).lineTo(545, y).strokeColor(lightGray).stroke();
+    y += 22;
+
+    // ── Payment Summary ─────────────────────────────────────────────────
+    doc.fontSize(14).fillColor(black).text("Payment Details", labelX, y);
+    y += 32;
+
+    function amountRow(label: string, value: number, color = black) {
+      doc.fontSize(11).fillColor(gray).text(label, labelX, y);
+      doc.fontSize(12).fillColor(color).text(`$${value.toFixed(2)}`, 400, y, { width: 145, align: "right" });
+      y += 26;
     }
 
-    if (endowmentAmount > 0) {
-      doc.fontSize(11).fillColor(gray).text("Endowment Contribution", 50, y);
-      doc.fontSize(12).fillColor("#111111").text(`$${endowmentAmount.toFixed(2)}`, 400, y, { width: 145, align: "right" });
-      y += 25;
-    }
+    amountRow("Total Charged", amount);
+    amountRow("Platform Fee (3%)", platformFee);
+    amountRow("Education Investment (5%)", educationAmount);
+    amountRow("Endowment Contribution (1%)", endowmentAmount);
 
-    y += 20;
-    doc.moveTo(50, y).lineTo(545, y).strokeColor("#e0e0e0").stroke();
-    y += 30;
+    // Divider before net line
+    y += 4;
+    doc.moveTo(labelX, y).lineTo(545, y).strokeColor(lightGray).stroke();
+    y += 16;
 
+    amountRow("Net to Organization", netToOrg, green);
+
+    // ── Divider ─────────────────────────────────────────────────────────
+    y += 16;
+    doc.moveTo(50, y).lineTo(545, y).strokeColor(lightGray).stroke();
+    y += 24;
+
+    // ── Disclaimer ──────────────────────────────────────────────────────
     doc.fontSize(10).fillColor(gray).text(
       "This receipt is provided for your records. GiveBlack is a platform that facilitates donations to Black-led educational organizations. Please consult your tax advisor regarding the deductibility of this donation.",
-      50, y, { width: 495, lineGap: 4 }
+      labelX, y, { width: 495, lineGap: 4 }
     );
 
-    y += 60;
-    doc.fontSize(9).fillColor("#bbbbbb").text("GiveBlack - Empowering communities through giving", 50, y, { align: "center", width: 495 });
+    y += 58;
+
+    // ── Footer ───────────────────────────────────────────────────────────
+    doc.moveTo(50, y).lineTo(545, y).strokeColor(lightGray).stroke();
+    y += 16;
+
+    doc.fontSize(9).fillColor("#888888")
+      .text(`GiveBlack · ${WEBSITE} · ${SUPPORT_EMAIL}`, labelX, y, { align: "center", width: 495 });
 
     doc.end();
 

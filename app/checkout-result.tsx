@@ -124,6 +124,7 @@ export default function CheckoutResultScreen() {
     return new URLSearchParams({
       orgName,
       donorName,
+      isAnonymous: "false",
       date: dateStr,
       reference: donationRef,
       amount: String(amount || 0),

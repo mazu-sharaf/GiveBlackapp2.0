@@ -306,7 +306,8 @@ export default function DonateScreen() {
   function buildReceiptPdfParams() {
     return new URLSearchParams({
       orgName: org!.name,
-      donorName,
+      donorName: isAnonymous ? "Anonymous Donor" : donorName,
+      isAnonymous: String(isAnonymous),
       date: dateStr,
       reference: donationRef,
       amount: String(totalCharged),
