@@ -109,9 +109,9 @@ export const campaignPageRoutes: FastifyPluginAsync = async (app) => {
 
     const description = `Donation to ${orgName} - ${campTitle}`;
 
-    const baseUrl = env.EXPO_PUBLIC_API_URL
-      ? env.EXPO_PUBLIC_API_URL.replace(/\/app\/?$/, "").replace(/\/$/, "")
-      : `${request.protocol}://${request.hostname}`;
+    const proto = request.headers["x-forwarded-proto"] || request.protocol || "https";
+    const host = request.headers["x-forwarded-host"] || request.hostname;
+    const baseUrl = `${proto}://${host}`;
 
     const successUrl = `${baseUrl}/c/${encodeURIComponent(body.campaignId)}/thank-you?session_id={CHECKOUT_SESSION_ID}`;
     const cancelUrl = `${baseUrl}/c/${encodeURIComponent(body.campaignId)}?cancelled=1`;
