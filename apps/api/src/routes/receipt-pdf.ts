@@ -43,11 +43,10 @@ export const receiptPdfRoutes: FastifyPluginAsync = async (app) => {
       date = paidDate.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
       reference = (row.stripe_payment_intent_id as string || row.id as string).slice(-12).toUpperCase();
       amount = Number(row.amount);
-      const absorbed = Boolean(row.absorb_fees);
-      platformFee = absorbed ? amount * 0.05 : 0;
-      netToOrg = amount - platformFee;
-      educationAmount = amount * 0.05;
-      endowmentAmount = amount * 0.01;
+      platformFee = parseFloat((amount * 0.03).toFixed(2));
+      educationAmount = parseFloat((amount * 0.05).toFixed(2));
+      endowmentAmount = parseFloat((amount * 0.01).toFixed(2));
+      netToOrg = parseFloat((amount - platformFee - educationAmount - endowmentAmount).toFixed(2));
     } else {
       isAnonymous = q.isAnonymous === "true";
       orgName = q.orgName || "Organization";

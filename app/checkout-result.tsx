@@ -115,23 +115,28 @@ export default function CheckoutResultScreen() {
 
   const today = new Date();
   const dateStr = today.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-  const donorName = user?.fullName || user?.email || "Donor";
+  const donorName = user?.name || user?.email || "Anonymous Donor";
   const displayAmount = amount != null
     ? amount.toLocaleString(undefined, { style: "currency", currency: currency.toUpperCase() })
     : "";
 
-  async function buildReceiptPdfParams() {
+  function buildReceiptPdfParams() {
+    const total = amount || 0;
+    const platformFee = parseFloat((total * 0.03).toFixed(2));
+    const educationAmount = parseFloat((total * 0.05).toFixed(2));
+    const endowmentAmount = parseFloat((total * 0.01).toFixed(2));
+    const netToOrg = parseFloat((total - platformFee - educationAmount - endowmentAmount).toFixed(2));
     return new URLSearchParams({
       orgName,
       donorName,
-      isAnonymous: "false",
+      isAnonymous: user ? "false" : "true",
       date: dateStr,
       reference: donationRef,
-      amount: String(amount || 0),
-      netToOrg: String(amount || 0),
-      platformFee: "0",
-      educationAmount: "0",
-      endowmentAmount: "0",
+      amount: String(total),
+      netToOrg: String(netToOrg),
+      platformFee: String(platformFee),
+      educationAmount: String(educationAmount),
+      endowmentAmount: String(endowmentAmount),
     });
   }
 
@@ -139,7 +144,7 @@ export default function CheckoutResultScreen() {
     try {
       if (Platform.OS === "web") {
         const base = getApiUrl().replace(/\/$/, "");
-        const params = await buildReceiptPdfParams();
+        const params = buildReceiptPdfParams();
         const res = await fetch(`${base}/receipt-pdf?${params}`);
         if (!res.ok) throw new Error("PDF generation failed");
         const blob = await res.blob();
@@ -174,7 +179,7 @@ export default function CheckoutResultScreen() {
     try {
       if (Platform.OS === "web") {
         const base = getApiUrl().replace(/\/$/, "");
-        const params = await buildReceiptPdfParams();
+        const params = buildReceiptPdfParams();
         const res = await fetch(`${base}/receipt-pdf?${params}`);
         if (!res.ok) throw new Error("PDF generation failed");
         const blob = await res.blob();
