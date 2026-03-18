@@ -160,7 +160,7 @@ export default function CommunityTabScreen() {
               const raised = Number(camp.raised ?? 0);
               const pct = goal > 0 ? Math.min((raised / goal) * 100, 100) : 0;
               const catName = camp.category_name || "";
-              const imageUrl = resolveUrl(camp.main_image_url) || resolveUrl(camp.org_image_url);
+              const imageUrl = resolveUrl(camp.main_image_url);
               const imageSource = imageUrl ? { uri: imageUrl } : getCampaignImage(index);
               return (
                 <Pressable
