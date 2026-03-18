@@ -96,12 +96,20 @@ Seed data loaded from `apps/api/src/db/seed.sql`.
 The donate screen (`app/donate/[orgId].tsx`) has a multi-step flow:
 1. **Amount selection** — preset amounts ($5–$200), anonymous toggle
 2. **Fee breakdown** — shows platform fee (3%), optional Education Reinvestment (0–10%, default 5%), optional Education Endowment (0–2%, default 1%), with toggles and dot sliders
-3. **Payment processing** — Stripe checkout via WebBrowser
+3. **Payment processing** — Hybrid Stripe: tries native payment sheet first (`@stripe/stripe-react-native`), auto-falls back to web Stripe Checkout if native unavailable
 4. **Success** — confetti animation + donation receipt card (donor, org, date, reference, breakdown, Download/Share/Done)
 
 The confetti component is at `components/Confetti.tsx` — pure React Native Animated API, 50 pieces with random colors/shapes.
 
-The checkout result screen (`app/checkout-result.tsx`) also uses confetti animation on success.
+The checkout result screen (`app/checkout-result.tsx`) also uses confetti animation on success with receipt download/share.
+
+**Hybrid Payment Flow** (`lib/stripe-confirm.ts`):
+- `isNativeStripeAvailable()` checks if native Stripe SDK loads
+- `confirmStripePayment()` returns `NATIVE_UNAVAILABLE` sentinel to trigger web fallback
+- On native devices: tries PaymentSheet → if unavailable → web checkout via `expo-web-browser`
+- On web: always uses Stripe Checkout URL redirect
+- Receipt **Download** generates PDF via `expo-print` and shares via `expo-sharing`
+- Receipt **Share** uses `react-native Share` API (native) or Web Share API / clipboard (web)
 
 ## Notes
 

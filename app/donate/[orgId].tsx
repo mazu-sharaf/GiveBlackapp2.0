@@ -1,14 +1,18 @@
 import React, { useState, useEffect, useRef } from "react";
-import { View, Text, TextInput, StyleSheet, Pressable, Alert, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Animated, Switch } from "react-native";
+import { View, Text, TextInput, StyleSheet, Pressable, Alert, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Animated, Switch, Share } from "react-native";
 import { useSafeInsets } from "@/lib/safe-area";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { useThemeColors } from "@/context/ThemeContext";
-import { apiPost } from "@/lib/query-client";
+import { apiPost, getApiUrl } from "@/lib/query-client";
+import { confirmStripePayment, isNativeStripeAvailable } from "@/lib/stripe-confirm";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
+import * as Print from "expo-print";
+import * as FileSystem from "expo-file-system";
+import * as Sharing from "expo-sharing";
 import AppHeader from "@/components/AppHeader";
 import Confetti from "@/components/Confetti";
 
@@ -28,6 +32,74 @@ function generateReference() {
   return result;
 }
 
+function buildReceiptHtml(params: {
+  donorName: string;
+  orgName: string;
+  dateStr: string;
+  reference: string;
+  orgAmount: number;
+  platformFee: number;
+  educationContribution: number;
+  endowmentContribution: number;
+  totalCharged: number;
+}) {
+  const rows = [
+    { label: "Donor", value: params.donorName },
+    { label: "Organization", value: params.orgName },
+    { label: "Date", value: params.dateStr },
+    { label: "Reference", value: params.reference },
+  ];
+
+  const feeRows = [
+    { label: `Amount to ${params.orgName}`, value: `$${params.orgAmount.toFixed(2)}`, color: "#059669" },
+    { label: "Platform Fee (3%)", value: `$${params.platformFee.toFixed(2)}`, color: "#333" },
+  ];
+  if (params.educationContribution > 0) {
+    feeRows.push({ label: "Education Reinvestment", value: `$${params.educationContribution.toFixed(2)}`, color: "#333" });
+  }
+  if (params.endowmentContribution > 0) {
+    feeRows.push({ label: "Education Endowment", value: `$${params.endowmentContribution.toFixed(2)}`, color: "#333" });
+  }
+
+  return `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;margin:0;padding:40px 24px;background:#fff;color:#111;}
+  .header{text-align:center;margin-bottom:32px;}
+  .check{width:64px;height:64px;border:3px solid #059669;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:32px;color:#059669;}
+  h1{font-size:24px;margin:0 0 4px;}
+  .sub{color:#666;font-size:14px;}
+  .card{background:#f9fafb;border-radius:12px;padding:20px;margin-bottom:24px;}
+  .brand-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+  .badge{width:36px;height:36px;background:#059669;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;}
+  .brand-name{font-weight:700;font-size:15px;}
+  .brand-label{font-size:10px;letter-spacing:1px;color:#666;text-transform:uppercase;}
+  .divider{height:1px;background:#e5e7eb;margin:12px 0;}
+  .row{display:flex;justify-content:space-between;padding:6px 0;font-size:13px;}
+  .row .label{color:#666;}
+  .row .val{font-weight:600;}
+  .total .val{font-size:18px;font-weight:700;}
+</style></head><body>
+<div class="header">
+  <div class="check">✓</div>
+  <h1>Donation Complete</h1>
+  <p class="sub">Thank you for your generosity</p>
+</div>
+<div class="card">
+  <div class="brand-row">
+    <div class="badge">GB</div>
+    <div><div class="brand-name">GiveBlack</div><div class="brand-label">Donation Receipt</div></div>
+  </div>
+  <div class="divider"></div>
+  ${rows.map(r => `<div class="row"><span class="label">${r.label}</span><span class="val">${r.value}</span></div>`).join("")}
+  <div class="divider"></div>
+  ${feeRows.map(r => `<div class="row"><span class="label">${r.label}</span><span class="val" style="color:${r.color}">${r.value}</span></div>`).join("")}
+  <div class="divider"></div>
+  <div class="row total"><span class="label" style="font-weight:700">Total Charged</span><span class="val">$${params.totalCharged.toFixed(2)}</span></div>
+</div>
+</body></html>`;
+}
+
 export default function DonateScreen() {
   const { orgId } = useLocalSearchParams<{ orgId: string }>();
   const insets = useSafeInsets();
@@ -43,6 +115,7 @@ export default function DonateScreen() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"native" | "web" | null>(null);
 
   const [educationEnabled, setEducationEnabled] = useState(true);
   const [educationRate, setEducationRate] = useState(DEFAULT_EDUCATION_RATE);
@@ -134,6 +207,110 @@ export default function DonateScreen() {
     setAmount(text);
   }
 
+  async function attemptNativePayment(token: string, value: number): Promise<"success" | "canceled" | "unavailable" | "error"> {
+    try {
+      const intentRes = await apiPost<{
+        clientSecret: string;
+        paymentIntentId: string;
+        customerId: string;
+        ephemeralKey: string;
+      }>(
+        "/api/payments/create-intent",
+        { orgId: org!.id, amount: value },
+        token
+      );
+
+      const result = await confirmStripePayment(
+        intentRes.clientSecret,
+        "card",
+        {
+          clientSecret: intentRes.clientSecret,
+          customerId: intentRes.customerId,
+          ephemeralKey: intentRes.ephemeralKey,
+          merchantName: "GiveBlack",
+        }
+      );
+
+      if (result.error) {
+        if (result.error.message === "NATIVE_UNAVAILABLE") {
+          return "unavailable";
+        }
+        if (result.error.message === "PAYMENT_CANCELED") {
+          return "canceled";
+        }
+        setErrorMsg(result.error.message);
+        return "error";
+      }
+
+      return "success";
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (msg.includes("NATIVE_UNAVAILABLE") || msg.includes("native module") || msg.includes("development build")) {
+        return "unavailable";
+      }
+      setErrorMsg(msg);
+      return "error";
+    }
+  }
+
+  async function attemptWebPayment(token: string, value: number): Promise<"success" | "canceled" | "error"> {
+    try {
+      const returnUrl = Linking.createURL("/checkout-result");
+
+      const checkoutRes = await apiPost<{
+        url?: string;
+        sessionId?: string;
+      }>(
+        "/api/payments/donate-checkout",
+        { orgId: org!.id, amount: value, returnUrl },
+        token
+      );
+
+      if (!checkoutRes.url) {
+        setErrorMsg("Payment service unavailable. Please try again.");
+        return "error";
+      }
+
+      const browserResult = await WebBrowser.openAuthSessionAsync(checkoutRes.url, returnUrl);
+      if (browserResult.type === "cancel") {
+        return "canceled";
+      }
+
+      if (browserResult.type === "success" && browserResult.url) {
+        const url = new URL(browserResult.url);
+        const cancelled = url.searchParams.get("cancelled");
+        if (cancelled === "1") {
+          return "canceled";
+        }
+
+        const sessionId = url.searchParams.get("session_id");
+        if (sessionId) {
+          try {
+            const base = getApiUrl().replace(/\/$/, "");
+            const statusRes = await fetch(`${base}/api/payments/checkout-status?session_id=${encodeURIComponent(sessionId)}`);
+            if (statusRes.ok) {
+              const data = await statusRes.json();
+              if (data.paymentStatus === "paid") {
+                return "success";
+              }
+              setErrorMsg("Payment was not completed. Please try again.");
+              return "error";
+            }
+          } catch {}
+        }
+        setErrorMsg("Could not verify payment. Please check your email for confirmation.");
+        return "error";
+      }
+
+      setErrorMsg("Payment window was closed. Please try again.");
+      return "error";
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setErrorMsg(msg);
+      return "error";
+    }
+  }
+
   async function handleDonate() {
     const value = Number(amount);
     if (!value || value <= 0) {
@@ -147,43 +324,116 @@ export default function DonateScreen() {
 
     setLoading(true);
     setStep("processing");
-    try {
-      const token = session!.accessToken;
-      const returnUrl = Linking.createURL("/checkout-result");
+    setErrorMsg("");
 
-      const checkoutRes = await apiPost<{
-        url?: string;
-        sessionId?: string;
-      }>(
-        "/api/payments/donate-checkout",
-        { orgId: org!.id, amount: value, returnUrl },
-        token
-      );
+    const token = session!.accessToken;
 
-      if (!checkoutRes.url) {
-        throw new Error("Payment service unavailable. Please try again.");
+    const nativeAvailable = await isNativeStripeAvailable();
+    if (nativeAvailable && Platform.OS !== "web") {
+      setPaymentMethod("native");
+      const nativeResult = await attemptNativePayment(token, value);
+
+      if (nativeResult === "success") {
+        setStep("success");
+        setLoading(false);
+        return;
       }
 
-      const browserResult = await WebBrowser.openAuthSessionAsync(checkoutRes.url, returnUrl);
-      if (browserResult.type === "cancel") {
+      if (nativeResult === "canceled") {
         setStep("amount");
+        setLoading(false);
+        return;
+      }
+
+      if (nativeResult === "error") {
+        setStep("error");
+        setLoading(false);
+        return;
+      }
+    }
+
+    setPaymentMethod("web");
+    const webResult = await attemptWebPayment(token, value);
+
+    if (webResult === "success") {
+      setStep("success");
+    } else if (webResult === "canceled") {
+      setStep("amount");
+    } else {
+      setStep("error");
+    }
+    setLoading(false);
+  }
+
+  const today = new Date();
+  const dateStr = today.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  const donorName = isAnonymous ? "Anonymous" : (user?.fullName || user?.email || "Donor");
+
+  async function handleDownloadReceipt() {
+    try {
+      const html = buildReceiptHtml({
+        donorName,
+        orgName: org!.name,
+        dateStr,
+        reference: donationRef,
+        orgAmount,
+        platformFee,
+        educationContribution,
+        endowmentContribution,
+        totalCharged,
+      });
+
+      const { uri } = await Print.printToFileAsync({ html, base64: false });
+
+      if (Platform.OS === "web") {
+        const link = document.createElement("a");
+        link.href = uri;
+        link.download = `GiveBlack-Receipt-${donationRef}.pdf`;
+        link.click();
+        return;
+      }
+
+      const newUri = `${FileSystem.documentDirectory}GiveBlack-Receipt-${donationRef}.pdf`;
+      await FileSystem.moveAsync({ from: uri, to: newUri });
+
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(newUri, {
+          mimeType: "application/pdf",
+          dialogTitle: "Save Donation Receipt",
+          UTI: "com.adobe.pdf",
+        });
       } else {
-        setStep("success");
+        Alert.alert("Saved", `Receipt saved to ${newUri}`);
       }
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setErrorMsg(msg);
-      setStep("error");
-    } finally {
-      setLoading(false);
+      const msg = e instanceof Error ? e.message : "Could not generate receipt";
+      Alert.alert("Error", msg);
     }
   }
 
-  if (step === "success") {
-    const today = new Date();
-    const dateStr = today.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-    const donorName = user?.fullName || user?.email || "Donor";
+  async function handleShareReceipt() {
+    try {
+      const shareMessage = `I just donated $${totalCharged.toFixed(2)} to ${org!.name} through GiveBlack! 🖤\n\nAmount to ${org!.name}: $${orgAmount.toFixed(2)}\nReference: ${donationRef}\n\nSupport Black education at giveblackapp.com`;
 
+      if (Platform.OS === "web") {
+        if (navigator.share) {
+          await navigator.share({ title: "GiveBlack Donation", text: shareMessage });
+        } else {
+          await navigator.clipboard.writeText(shareMessage);
+          Alert.alert("Copied!", "Receipt details copied to clipboard.");
+        }
+        return;
+      }
+
+      await Share.share({
+        message: shareMessage,
+        title: "GiveBlack Donation Receipt",
+      });
+    } catch {}
+  }
+
+  if (step === "success") {
     return (
       <View style={[styles.container, { backgroundColor: c.background }]}>
         <Confetti />
@@ -227,9 +477,7 @@ export default function DonateScreen() {
 
               <View style={styles.receiptRow}>
                 <Text style={[styles.receiptRowLabel, { color: c.textMuted }]}>Donor</Text>
-                <Text style={[styles.receiptRowValue, { color: c.text }]}>
-                  {isAnonymous ? "Anonymous" : donorName}
-                </Text>
+                <Text style={[styles.receiptRowValue, { color: c.text }]}>{donorName}</Text>
               </View>
               <View style={styles.receiptRow}>
                 <Text style={[styles.receiptRowLabel, { color: c.textMuted }]}>Organization</Text>
@@ -276,11 +524,11 @@ export default function DonateScreen() {
             </View>
 
             <View style={styles.receiptActions}>
-              <Pressable style={[styles.actionBtn, { backgroundColor: c.green }]} onPress={() => {}}>
+              <Pressable style={[styles.actionBtn, { backgroundColor: c.green }]} onPress={handleDownloadReceipt}>
                 <Ionicons name="download-outline" size={18} color="#fff" />
                 <Text style={styles.actionBtnText}>Download</Text>
               </Pressable>
-              <Pressable style={[styles.actionBtnOutline, { borderColor: c.green }]} onPress={() => {}}>
+              <Pressable style={[styles.actionBtnOutline, { borderColor: c.green }]} onPress={handleShareReceipt}>
                 <Ionicons name="share-social-outline" size={18} color={c.green} />
                 <Text style={[styles.actionBtnOutlineText, { color: c.green }]}>Share</Text>
               </Pressable>
@@ -308,7 +556,7 @@ export default function DonateScreen() {
           </View>
           <Text style={[styles.receiptTitle, { color: c.text }]}>Payment Failed</Text>
           <Text style={[styles.receiptSubtitle, { color: c.textMuted }]}>{errorMsg}</Text>
-          <Pressable style={[styles.doneBtn, { backgroundColor: c.green }]} onPress={() => setStep("amount")}>
+          <Pressable style={[styles.doneBtn, { backgroundColor: c.green }]} onPress={() => { setErrorMsg(""); setStep("amount"); }}>
             <Text style={styles.doneBtnText}>Try Again</Text>
           </Pressable>
           <Pressable style={{ marginTop: 12 }} onPress={() => router.back()}>
@@ -326,7 +574,9 @@ export default function DonateScreen() {
         <View style={[styles.centerContent, { paddingTop: 40 }]}>
           <ActivityIndicator size="large" color={c.green} />
           <Text style={[styles.receiptTitle, { color: c.text, marginTop: 16 }]}>Processing Payment...</Text>
-          <Text style={[styles.receiptSubtitle, { color: c.textMuted }]}>Please wait while we process your donation.</Text>
+          <Text style={[styles.receiptSubtitle, { color: c.textMuted }]}>
+            {paymentMethod === "web" ? "Redirecting to secure checkout..." : "Please wait while we process your donation."}
+          </Text>
         </View>
       </View>
     );
@@ -454,7 +704,7 @@ export default function DonateScreen() {
               {loading ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <Text style={styles.donateBtnText}>Continue</Text>
+                <Text style={styles.donateBtnText}>Pay ${totalCharged.toFixed(2)}</Text>
               )}
             </Pressable>
           </ScrollView>
