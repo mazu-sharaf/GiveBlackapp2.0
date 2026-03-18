@@ -46,6 +46,12 @@ interface OrgDetail {
   }>;
 }
 
+function resolveImgUrl(base: string, url?: string | null): string | undefined {
+  if (!url) return undefined;
+  if (url.startsWith("http://") || url.startsWith("https://")) return url;
+  return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
 export default function OrganizationDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeInsets();
@@ -62,7 +68,15 @@ export default function OrganizationDetailScreen() {
         const res = await fetch(`${base}/api/organizations/${id}`);
         if (res.ok) {
           const data = await res.json();
-          setOrg(data);
+          setOrg({
+            ...data,
+            image_url: resolveImgUrl(base, data.image_url),
+            cover_image_url: resolveImgUrl(base, data.cover_image_url),
+            campaigns: (data.campaigns || []).map((c: any) => ({
+              ...c,
+              main_image_url: resolveImgUrl(base, c.main_image_url),
+            })),
+          });
         }
       } catch {
         // no-op

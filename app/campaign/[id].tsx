@@ -29,6 +29,12 @@ interface CampaignDetail extends Campaign {
   orgTier?: string;
 }
 
+function resolveImgUrl(base: string, url?: string | null): string | undefined {
+  if (!url) return undefined;
+  if (url.startsWith("http://") || url.startsWith("https://")) return url;
+  return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
 export default function CampaignDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeInsets();
@@ -53,7 +59,7 @@ export default function CampaignDetailScreen() {
             description: data.description,
             story: data.story,
             about: data.about,
-            mainImageUrl: data.main_image_url,
+            mainImageUrl: resolveImgUrl(base, data.main_image_url),
             location: data.location,
             goal: Number(data.goal ?? 0),
             raised: Number(data.raised ?? 0),
@@ -61,13 +67,13 @@ export default function CampaignDetailScreen() {
             status: data.status,
             organizationId: data.organization_id,
             orgName: data.org_name,
-            orgImageUrl: data.org_image_url,
+            orgImageUrl: resolveImgUrl(base, data.org_image_url),
             orgInitials: data.org_initials,
             orgImageColor: data.org_image_color,
             orgVerified: data.org_verified,
             categoryId: data.category_id,
             createdAt: data.created_at,
-            gallery: data.gallery || [],
+            gallery: (data.gallery || []).map((g: any) => ({ ...g, image_url: resolveImgUrl(base, g.image_url) })),
             orgDescription: data.org_description,
             orgTier: data.org_tier || "free",
           });

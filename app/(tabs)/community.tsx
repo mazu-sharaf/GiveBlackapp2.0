@@ -31,6 +31,12 @@ export default function CommunityTabScreen() {
 
   const baseUrl = getApiUrl();
 
+  function resolveUrl(url?: string | null): string | null {
+    if (!url) return null;
+    if (url.startsWith("http://") || url.startsWith("https://")) return url;
+    return `${baseUrl.replace(/\/$/, "")}${url.startsWith("/") ? "" : "/"}${url}`;
+  }
+
   const load = useCallback(async () => {
     try {
       const [campRes, catRes] = await Promise.all([
@@ -154,7 +160,7 @@ export default function CommunityTabScreen() {
               const raised = Number(camp.raised ?? 0);
               const pct = goal > 0 ? Math.min((raised / goal) * 100, 100) : 0;
               const catName = camp.category_name || "";
-              const imageUrl = camp.main_image_url || camp.org_image_url;
+              const imageUrl = resolveUrl(camp.main_image_url) || resolveUrl(camp.org_image_url);
               const imageSource = imageUrl ? { uri: imageUrl } : getCampaignImage(index);
               return (
                 <Pressable
