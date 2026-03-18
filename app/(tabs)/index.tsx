@@ -4,9 +4,9 @@ import {
   Text,
   StyleSheet,
   Pressable,
-  Dimensions,
   ScrollView,
   RefreshControl,
+  useWindowDimensions,
 } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -18,8 +18,7 @@ import { useThemeColors } from "@/context/ThemeContext";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const CARD_WIDTH = SCREEN_WIDTH * 0.7;
+const PADDING_H = 20;
 
 import { getCampaignImage } from "@/constants/images";
 import HeroSection from "@/components/ui/HeroSection";
@@ -43,7 +42,10 @@ export default function HomeScreen() {
   const { user, isGuest, logout, guestLogin, avatarUrl, donationSummary } = useAuth();
   const insets = useSafeInsets();
   const c = useThemeColors();
-  
+  const { width: screenWidth } = useWindowDimensions();
+  const CARD_WIDTH = Math.min(screenWidth * 0.7, 300);
+  const LATEST_CARD_WIDTH = (screenWidth - PADDING_H * 2 - 14) / 2;
+
   const [refreshing, setRefreshing] = React.useState(false);
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
@@ -91,14 +93,13 @@ export default function HomeScreen() {
         index={i}
         isFavorite={isFavorite(camp.id)}
         onToggleFavorite={() => toggleFavorite(camp.id)}
-        compact
         onPress={() =>
           router.push({
             pathname: "/campaign/[id]",
             params: { id: camp.id },
           })
         }
-        style={{ width: CARD_WIDTH, marginRight: 16 }}
+        style={{ width: CARD_WIDTH }}
       />
     );
   }, [isFavorite, toggleFavorite, c, categories, router]);
@@ -244,7 +245,7 @@ export default function HomeScreen() {
             return (
               <Pressable
                 key={camp.id}
-                style={[styles.latestCard, { backgroundColor: c.cardBg, shadowColor: c.cardShadow }]}
+                style={[styles.latestCard, { width: LATEST_CARD_WIDTH, backgroundColor: c.cardBg, shadowColor: c.cardShadow }]}
                 onPress={() =>
                   router.push({
                     pathname: "/campaign/[id]",
@@ -477,7 +478,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 14,
+    marginBottom: 12,
+    marginTop: 4,
   },
   sectionTitle: {
     fontFamily: "Poppins_600SemiBold",
@@ -495,7 +497,6 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   featuredCard: {
-    width: CARD_WIDTH,
     backgroundColor: Colors.white,
     borderRadius: 16,
     overflow: "hidden",
@@ -589,7 +590,6 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   latestCard: {
-    width: (SCREEN_WIDTH - 54) / 2,
     backgroundColor: Colors.white,
     borderRadius: 14,
     overflow: "hidden",

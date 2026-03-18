@@ -16,6 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useThemeColors } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { getApiUrl } from "@/lib/query-client";
+import { getCampaignImage } from "@/constants/images";
 
 export default function CommunityTabScreen() {
   const c = useThemeColors();
@@ -148,25 +149,20 @@ export default function CommunityTabScreen() {
           </View>
         ) : (
           <View style={styles.list}>
-            {filteredCampaigns.map((camp) => {
+            {filteredCampaigns.map((camp, index) => {
               const goal = Number(camp.goal ?? 0);
               const raised = Number(camp.raised ?? 0);
               const pct = goal > 0 ? Math.min((raised / goal) * 100, 100) : 0;
               const catName = camp.category_name || "";
               const imageUrl = camp.main_image_url || camp.org_image_url;
+              const imageSource = imageUrl ? { uri: imageUrl } : getCampaignImage(index);
               return (
                 <Pressable
                   key={camp.id}
                   style={[styles.card, { backgroundColor: c.cardBg }]}
                   onPress={() => router.push({ pathname: "/campaign/[id]", params: { id: camp.id } })}
                 >
-                  {imageUrl ? (
-                    <Image source={{ uri: imageUrl }} style={styles.cardImage} contentFit="cover" />
-                  ) : (
-                    <View style={[styles.cardImagePlaceholder, { backgroundColor: c.surface }]}>
-                      <Ionicons name="images-outline" size={32} color={c.textMuted} />
-                    </View>
-                  )}
+                  <Image source={imageSource} style={styles.cardImage} contentFit="cover" />
                   <View style={styles.cardBody}>
                     <Text style={[styles.cardTitle, { color: c.text }]} numberOfLines={2}>{camp.title}</Text>
                     {camp.org_name ? <Text style={[styles.cardCategory, { color: c.textMuted }]}>{camp.org_name}</Text> : null}
@@ -229,8 +225,7 @@ const styles = StyleSheet.create({
   createBtnSmallText: { fontWeight: "600" },
   list: { paddingHorizontal: 20, gap: 16, paddingBottom: 20 },
   card: { borderRadius: 14, overflow: "hidden" },
-  cardImage: { width: "100%", height: 140 },
-  cardImagePlaceholder: { width: "100%", height: 140, alignItems: "center", justifyContent: "center" },
+  cardImage: { width: "100%", height: 180 },
   cardBody: { padding: 14 },
   cardTitle: { fontSize: 16, fontWeight: "600" },
   cardCategory: { fontSize: 12, marginTop: 4 },
