@@ -32,7 +32,9 @@ export default function CharitySignupScreen() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
@@ -73,6 +75,10 @@ export default function CharitySignupScreen() {
     }
     if (password.length < 6) {
       Alert.alert("Error", "Password must be at least 6 characters");
+      return;
+    }
+    if (password !== confirmPassword) {
+      Alert.alert("Error", "Passwords do not match");
       return;
     }
     setLoading(true);
@@ -250,6 +256,22 @@ export default function CharitySignupScreen() {
           />
           <Pressable onPress={() => setShowPassword(!showPassword)} hitSlop={8}>
             <Ionicons name={showPassword ? "eye-outline" : "eye-off-outline"} size={20} color={c.textMuted} />
+          </Pressable>
+        </View>
+
+        <View style={[styles.inputWrap, { backgroundColor: c.inputBg }]}>
+          <Ionicons name="lock-closed-outline" size={20} color={c.textMuted} style={styles.inputIcon} />
+          <TextInput
+            style={[styles.input, { color: c.text }]}
+            placeholder="Confirm Password"
+            placeholderTextColor={c.textMuted}
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            secureTextEntry={!showConfirmPassword}
+            testID="confirm-password-input"
+          />
+          <Pressable onPress={() => setShowConfirmPassword(!showConfirmPassword)} hitSlop={8}>
+            <Ionicons name={showConfirmPassword ? "eye-outline" : "eye-off-outline"} size={20} color={c.textMuted} />
           </Pressable>
         </View>
 
