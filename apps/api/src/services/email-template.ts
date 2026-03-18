@@ -14,8 +14,8 @@ export const EMAIL_BRAND = {
   footer: "#666666",
 } as const;
 
-const APP_URL = env.APP_URL || "https://giveblackapp.com";
-const SUPPORT_EMAIL = env.SUPPORT_EMAIL || "info@giveblackapp.com";
+const APP_URL = env.APP_URL || "https://giveblack.mawa.pro";
+const SUPPORT_EMAIL = env.SUPPORT_EMAIL || "info@giveblack.mawa.pro";
 const LOGO_URL = env.EMAIL_LOGO_URL || "";
 
 /**

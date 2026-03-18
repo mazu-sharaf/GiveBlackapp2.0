@@ -348,7 +348,7 @@ export default function DonateScreen() {
 
   async function handleShareReceipt() {
     try {
-      const shareMessage = `I just donated $${totalCharged.toFixed(2)} to ${org!.name} through GiveBlack! 🖤\n\nAmount to ${org!.name}: $${orgAmount.toFixed(2)}\nReference: ${donationRef}\n\nSupport Black education at giveblackapp.com`;
+      const shareMessage = `I just donated $${totalCharged.toFixed(2)} to ${org!.name} through GiveBlack! 🖤\n\nAmount to ${org!.name}: $${orgAmount.toFixed(2)}\nReference: ${donationRef}\n\nSupport Black education at giveblack.mawa.pro`;
 
       if (Platform.OS === "web") {
         if (navigator.share) {

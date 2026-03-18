@@ -13,7 +13,7 @@ export function getApiUrl(): string {
     return `${protocol}//${host}:5000/`;
   }
   if (envUrl) return envUrl.replace(/\/?$/, "/");
-  return "https://giveblackapp.com/app/";
+  return "https://giveblack.mawa.pro/";
 }
 
 async function tryRefreshToken(): Promise<string | null> {

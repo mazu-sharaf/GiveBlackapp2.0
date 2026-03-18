@@ -117,7 +117,7 @@ export default function CampaignDetailScreen() {
   async function handleShare() {
     try {
       // Public campaign page URL for sharing
-      const shareUrl = `https://giveblackapp.com/c/${camp!.id}`;
+      const shareUrl = `https://giveblack.mawa.pro/c/${camp!.id}`;
       if (Platform.OS === "web" && typeof navigator !== "undefined" && "share" in navigator) {
         try {
           await navigator.share({

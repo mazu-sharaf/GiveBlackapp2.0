@@ -931,7 +931,7 @@ export const adminCompatRoutes: FastifyPluginAsync = async (app) => {
           accountId = account.id;
           await db.query("update organizations set stripe_account_id = $2 where id = $1", [row.id, accountId]);
         }
-        const domain = process.env.EXPO_PUBLIC_DOMAIN || "giveblackapp.com";
+        const domain = process.env.EXPO_PUBLIC_DOMAIN || "giveblack.mawa.pro";
         const link = await stripe.accountLinks.create({
           account: accountId,
           type: "account_onboarding",

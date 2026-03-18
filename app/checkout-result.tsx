@@ -162,7 +162,7 @@ export default function CheckoutResultScreen() {
 
   async function handleShareReceipt() {
     try {
-      const shareMessage = `I just donated ${displayAmount} to ${orgName} through GiveBlack! 🖤\n\nReference: ${donationRef}\n\nSupport Black education at giveblackapp.com`;
+      const shareMessage = `I just donated ${displayAmount} to ${orgName} through GiveBlack! 🖤\n\nReference: ${donationRef}\n\nSupport Black education at giveblack.mawa.pro`;
 
       if (Platform.OS === "web") {
         if (navigator.share) {
