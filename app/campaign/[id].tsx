@@ -151,6 +151,9 @@ export default function CampaignDetailScreen() {
             source={heroImage}
             style={styles.heroImage}
             contentFit="cover"
+            cachePolicy="memory-disk"
+            transition={200}
+            placeholder={{ blurhash: "L6PZfSi_.AyE_3t7t7R**0o#DgR4" }}
           />
         </View>
 
@@ -264,6 +267,10 @@ export default function CampaignDetailScreen() {
                   source={{ uri: img.image_url }}
                   style={styles.galleryImage}
                   contentFit="cover"
+                  cachePolicy="memory-disk"
+                  recyclingKey={img.id}
+                  transition={200}
+                  placeholder={{ blurhash: "L6PZfSi_.AyE_3t7t7R**0o#DgR4" }}
                 />
               ))}
             </ScrollView>
@@ -275,6 +282,9 @@ export default function CampaignDetailScreen() {
                 source={getCampaignImage((campIndex + 1) % 6)}
                 style={styles.storyImage}
                 contentFit="cover"
+                cachePolicy="memory-disk"
+                transition={200}
+                placeholder={{ blurhash: "L6PZfSi_.AyE_3t7t7R**0o#DgR4" }}
               />
             </View>
           )}

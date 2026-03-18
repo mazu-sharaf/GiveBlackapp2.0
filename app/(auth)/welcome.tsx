@@ -4,10 +4,10 @@ import {
   Text,
   StyleSheet,
   Pressable,
-  Image,
   Platform,
   ScrollView,
 } from "react-native";
+import { Image } from "expo-image";
 import { useSafeInsets } from "@/lib/safe-area";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -48,7 +48,7 @@ export default function WelcomeScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.logoArea}>
-          <Image source={isDark ? logoWhite : logoBlack} style={styles.logo} resizeMode="contain" />
+          <Image source={isDark ? logoWhite : logoBlack} style={styles.logo} contentFit="contain" cachePolicy="memory-disk" />
         </View>
 
         <Text style={[styles.title, { color: c.text }]}>Let's Get Started!</Text>

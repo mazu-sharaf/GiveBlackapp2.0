@@ -140,6 +140,10 @@ export default function AllCampaignsScreen() {
                   source={camp.mainImageUrl ? { uri: camp.mainImageUrl } : campaignImages[originalIndex % 6]}
                   style={styles.cardImage}
                   contentFit="cover"
+                  cachePolicy="memory-disk"
+                  recyclingKey={camp.id}
+                  transition={200}
+                  placeholder={{ blurhash: "L6PZfSi_.AyE_3t7t7R**0o#DgR4" }}
                 />
                 <Pressable
                   style={styles.heartBtn}

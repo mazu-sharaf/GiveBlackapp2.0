@@ -58,7 +58,7 @@ export default function ImpactScreen() {
       >
         <View style={[styles.headerCard, { backgroundColor: c.cardBg }]}>
           {avatarUrl ? (
-            <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
+            <Image source={{ uri: avatarUrl }} style={styles.avatarImage} cachePolicy="memory-disk" transition={200} />
           ) : (
             <View style={[styles.avatarCircle, { backgroundColor: c.green }]}>
               <Text style={styles.avatarInitial}>
@@ -95,7 +95,7 @@ export default function ImpactScreen() {
               <Text style={[styles.rank, { color: c.textMuted }]}>#{i + 1}</Text>
               <View style={styles.donorAvatarWrap}>
                 {d.avatar_url ? (
-                  <Image source={{ uri: d.avatar_url }} style={styles.donorAvatar} />
+                  <Image source={{ uri: d.avatar_url }} style={styles.donorAvatar} cachePolicy="memory-disk" transition={200} />
                 ) : (
                   <View style={[styles.donorAvatar, { backgroundColor: c.green }]}>
                     <Text style={styles.donorInitial}>

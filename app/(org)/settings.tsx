@@ -167,6 +167,8 @@ export default function SettingsTab() {
                 source={{ uri: resolvedOrgImage }}
                 style={styles.avatarImage}
                 contentFit="cover"
+                cachePolicy="memory-disk"
+                transition={200}
               />
             ) : (
               <View style={[styles.avatar, { backgroundColor: c.green }]}>

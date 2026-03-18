@@ -900,7 +900,7 @@ function EditProfilePage() {
       <View style={s2.avatarSection}>
         <View style={s2.avatarCircle}>
           {avatarUrl ? (
-            <Image source={{ uri: avatarUrl }} style={s2.avatarImage} />
+            <Image source={{ uri: avatarUrl }} style={s2.avatarImage} cachePolicy="memory-disk" transition={200} />
           ) : (
             <Text style={s2.avatarText}>{initials || "U"}</Text>
           )}

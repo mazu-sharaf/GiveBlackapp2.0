@@ -95,7 +95,7 @@ export default function SearchScreen() {
               style={[styles.resultCard, { backgroundColor: c.cardBg }]}
               onPress={() => router.push({ pathname: "/campaign/[id]", params: { id: item.id } })}
             >
-              <Image source={item.mainImageUrl ? { uri: item.mainImageUrl } : getCampaignImage(i)} style={styles.resultImage} contentFit="cover" />
+              <Image source={item.mainImageUrl ? { uri: item.mainImageUrl } : getCampaignImage(i)} style={styles.resultImage} contentFit="cover" cachePolicy="memory-disk" recyclingKey={item.id} transition={200} placeholder={{ blurhash: "L6PZfSi_.AyE_3t7t7R**0o#DgR4" }} />
               <View style={styles.resultBody}>
                 <Text style={[styles.resultName, { color: c.text }]} numberOfLines={2}>{item.title}</Text>
                 {item.orgName && <Text style={[styles.resultMeta, { color: c.textMuted }]} numberOfLines={1}>{item.orgName}</Text>}

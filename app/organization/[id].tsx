@@ -163,6 +163,10 @@ export default function OrganizationDetailScreen() {
                       source={camp.main_image_url ? { uri: camp.main_image_url } : getCampaignImage(i)}
                       style={styles.campaignImage}
                       contentFit="cover"
+                      cachePolicy="memory-disk"
+                      recyclingKey={camp.id}
+                      transition={200}
+                      placeholder={{ blurhash: "L6PZfSi_.AyE_3t7t7R**0o#DgR4" }}
                     />
                     <View style={styles.campaignBody}>
                       <Text style={[styles.campaignTitle, { color: c.text }]} numberOfLines={2}>{camp.title}</Text>

@@ -6,8 +6,8 @@ import {
   StyleSheet,
   Pressable,
   TextInput,
-  Image,
 } from "react-native";
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useSafeInsets } from "@/lib/safe-area";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -40,7 +40,7 @@ function CategoryRow({ cat, index }: { cat: any; index: number }) {
       >
         <View style={[styles.catIconWrap, { backgroundColor: cat.imageUrl ? 'transparent' : (isDark ? `${cat.color}33` : cat.color) }]}>
           {cat.imageUrl ? (
-            <Image source={{ uri: cat.imageUrl }} style={styles.catImage} />
+            <Image source={{ uri: cat.imageUrl }} style={styles.catImage} cachePolicy="memory-disk" transition={200} />
           ) : (
             <IconComponent name={cat.icon as any} size={26} color={isDark ? cat.color : Colors.primary} />
           )}

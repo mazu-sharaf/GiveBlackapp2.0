@@ -33,6 +33,7 @@ export default function OrgAvatar({
           borderRadius,
         }}
         contentFit="cover"
+        cachePolicy="memory-disk"
         transition={200}
         onError={() => setImgError(true)}
       />

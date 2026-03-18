@@ -55,7 +55,7 @@ export default function AppHeader({
           )}
           {!showBack && (
             <>
-              <Image source={logoSource} style={styles.logo} contentFit="contain" />
+              <Image source={logoSource} style={styles.logo} contentFit="contain" cachePolicy="memory-disk" />
               {title ? (
                 <View style={styles.dividerWrap}>
                   <View style={[styles.divider, { backgroundColor: c.border }]} />

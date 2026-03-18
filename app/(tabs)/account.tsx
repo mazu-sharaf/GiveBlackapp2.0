@@ -103,7 +103,7 @@ export default function AccountScreen() {
         <Animated.View entering={FadeInDown.delay(60).duration(400)} style={[styles.profileCard, { backgroundColor: c.cardBg }]}>
           <View style={styles.profileLeft}>
             {avatarUrl ? (
-              <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
+              <Image source={{ uri: avatarUrl }} style={styles.avatarImage} cachePolicy="memory-disk" transition={200} />
             ) : (
               <View style={[styles.avatarCircle, { backgroundColor: c.green }]}>
                 <Text style={styles.avatarInitial}>

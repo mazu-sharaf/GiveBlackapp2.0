@@ -53,7 +53,15 @@ export default function CampaignCard({
       ]}
     >
       <View style={[styles.imageWrap, compact && styles.imageWrapCompact]}>
-        <Image source={imageSource} style={styles.image} contentFit="cover" />
+        <Image
+          source={imageSource}
+          style={styles.image}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+          recyclingKey={id}
+          transition={200}
+          placeholder={{ blurhash: "L6PZfSi_.AyE_3t7t7R**0o#DgR4" }}
+        />
         {onToggleFavorite && (
           <Pressable
             style={styles.heartBtn}

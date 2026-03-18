@@ -162,7 +162,7 @@ export default function CommunityTabScreen() {
                   style={[styles.card, { backgroundColor: c.cardBg }]}
                   onPress={() => router.push({ pathname: "/campaign/[id]", params: { id: camp.id } })}
                 >
-                  <Image source={imageSource} style={styles.cardImage} contentFit="cover" />
+                  <Image source={imageSource} style={styles.cardImage} contentFit="cover" cachePolicy="memory-disk" recyclingKey={camp.id} transition={200} placeholder={{ blurhash: "L6PZfSi_.AyE_3t7t7R**0o#DgR4" }} />
                   <View style={styles.cardBody}>
                     <Text style={[styles.cardTitle, { color: c.text }]} numberOfLines={2}>{camp.title}</Text>
                     {camp.org_name ? <Text style={[styles.cardCategory, { color: c.textMuted }]}>{camp.org_name}</Text> : null}

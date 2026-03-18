@@ -484,6 +484,10 @@ export default function CampaignsTab() {
                     source={{ uri: imgSrc }}
                     style={styles.campImage}
                     contentFit="cover"
+                    cachePolicy="memory-disk"
+                    recyclingKey={camp.id}
+                    transition={200}
+                    placeholder={{ blurhash: "L6PZfSi_.AyE_3t7t7R**0o#DgR4" }}
                   />
                 )}
                 <View style={styles.campCardTop}>
@@ -653,6 +657,8 @@ export default function CampaignsTab() {
                         source={{ uri: resolveImageUrl(form.image_url) }}
                         style={styles.previewImage}
                         contentFit="cover"
+                        cachePolicy="memory-disk"
+                        transition={200}
                       />
                       <View style={styles.uploadOverlay}>
                         <View style={[styles.changeBtn, { backgroundColor: c.green }]}>
@@ -691,6 +697,8 @@ export default function CampaignsTab() {
                       source={{ uri: form.image_url }}
                       style={styles.urlPreview}
                       contentFit="cover"
+                      cachePolicy="memory-disk"
+                      transition={200}
                     />
                   )}
                 </View>
@@ -735,6 +743,9 @@ export default function CampaignsTab() {
                           source={{ uri: resolveImageUrl(img.image_url) }}
                           style={styles.galleryThumb}
                           contentFit="cover"
+                          cachePolicy="memory-disk"
+                          recyclingKey={img.id}
+                          transition={200}
                         />
                         <Pressable
                           style={styles.galleryRemoveBtn}

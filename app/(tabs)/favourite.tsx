@@ -152,6 +152,10 @@ export default function FavouriteScreen() {
                   source={item.mainImageUrl ? { uri: item.mainImageUrl } : campaignImages[originalIndex % 6]}
                   style={styles.resultImage}
                   contentFit="cover"
+                  cachePolicy="memory-disk"
+                  recyclingKey={item.id}
+                  transition={200}
+                  placeholder={{ blurhash: "L6PZfSi_.AyE_3t7t7R**0o#DgR4" }}
                 />
                 <View style={styles.resultContent}>
                   <Text style={[styles.resultName, { color: c.text }]} numberOfLines={2}>

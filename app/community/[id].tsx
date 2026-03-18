@@ -139,7 +139,7 @@ export default function CommunityCampaignDetailScreen() {
       <AppHeader showBack title={campaign.title || "Campaign"} showSearch={false} />
       <ScrollView contentContainerStyle={{ paddingBottom: bottomPad + 100 }} showsVerticalScrollIndicator={false}>
         {campaign.cover_image_url ? (
-          <Image source={{ uri: campaign.cover_image_url }} style={styles.hero} contentFit="cover" />
+          <Image source={{ uri: campaign.cover_image_url }} style={styles.hero} contentFit="cover" cachePolicy="memory-disk" transition={200} placeholder={{ blurhash: "L6PZfSi_.AyE_3t7t7R**0o#DgR4" }} />
         ) : (
           <View style={[styles.heroPlaceholder, { backgroundColor: c.surface }]}>
             <Ionicons name="images-outline" size={48} color={c.textMuted} />

@@ -60,7 +60,7 @@ function PeopleCircles() {
         if (pos.right !== undefined) style.right = pos.right;
         return (
           <Animated.View key={i} entering={FadeIn.delay(200 + i * 100).duration(500)} style={style}>
-            <Image source={src} style={{ width: pos.size, height: pos.size }} contentFit="cover" />
+            <Image source={src} style={{ width: pos.size, height: pos.size }} contentFit="cover" cachePolicy="memory-disk" />
           </Animated.View>
         );
       })}
@@ -115,7 +115,7 @@ export default function OnboardingScreen() {
     <View style={[styles.container, { backgroundColor: c.background, paddingTop: topPad }]}>
       <View style={styles.skipRow}>
         <View style={{ width: 50 }} />
-        <Image source={isDark ? logoWhite : logoBlack} style={styles.headerLogo} contentFit="contain" />
+        <Image source={isDark ? logoWhite : logoBlack} style={styles.headerLogo} contentFit="contain" cachePolicy="memory-disk" />
         <Pressable onPress={skip} testID="onboarding-skip">
           <Text style={[styles.skipText, { color: c.textMuted }]}>Skip</Text>
         </Pressable>
