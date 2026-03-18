@@ -10,33 +10,104 @@ import {
   Platform,
   KeyboardAvoidingView,
 } from "react-native";
+import { Image } from "expo-image";
 import { useSafeInsets } from "@/lib/safe-area";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import Colors from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
 import { useThemeColors } from "@/context/ThemeContext";
+import { getApiUrl } from "@/lib/query-client";
 
 export default function DonorSignupScreen() {
   const insets = useSafeInsets();
   const c = useThemeColors();
   const { signUpDonor } = useAuth();
   const params = useLocalSearchParams<{ email?: string }>();
-  const [name, setName] = useState("");
+
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState(params.email ? String(params.email) : "");
-  const [zipCode, setZipCode] = useState("");
-  const [avatarUrlInput, setAvatarUrlInput] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [avatarUri, setAvatarUri] = useState<string | null>(null);
+
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = insets.bottom;
 
+  async function pickAvatar() {
+    try {
+      if (Platform.OS !== "web") {
+        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (status !== "granted") {
+          Alert.alert("Permission needed", "Please allow access to your photo library.");
+          return;
+        }
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets[0]) {
+        setAvatarUri(result.assets[0].uri);
+      }
+    } catch {
+      Alert.alert("Error", "Could not open photo library.");
+    }
+  }
+
+  async function uploadAvatar(uri: string): Promise<string | null> {
+    try {
+      const token = await AsyncStorage.getItem("@gb_access_token");
+      if (!token) return null;
+
+      const base = getApiUrl().replace(/\/$/, "");
+      const formData = new FormData();
+
+      if (Platform.OS === "web") {
+        const res = await fetch(uri);
+        const blob = await res.blob();
+        formData.append("file", blob, "avatar.jpg");
+      } else {
+        const filename = uri.split("/").pop() || "avatar.jpg";
+        const ext = filename.split(".").pop()?.toLowerCase() || "jpg";
+        const mime = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+        formData.append("file", { uri, name: filename, type: mime } as any);
+      }
+
+      const uploadRes = await fetch(`${base}/api/upload/image`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      if (!uploadRes.ok) return null;
+      const data = await uploadRes.json();
+
+      await fetch(`${base}/api/profile/avatar`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ avatar_url: data.url }),
+      });
+
+      return data.url;
+    } catch {
+      return null;
+    }
+  }
+
   async function handleSignUp() {
-    if (!name.trim() || !email.trim() || !zipCode.trim() || !password.trim()) {
-      Alert.alert("Error", "Please fill in all fields");
+    if (!firstName.trim() || !lastName.trim() || !email.trim() || !password.trim()) {
+      Alert.alert("Error", "Please fill in all required fields");
       return;
     }
     if (!agreedToTerms) {
@@ -47,33 +118,25 @@ export default function DonorSignupScreen() {
       Alert.alert("Error", "Password must be at least 6 characters");
       return;
     }
+
     setLoading(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+    const fullName = `${firstName.trim()} ${lastName.trim()}`;
     const success = await signUpDonor({
-      name: name.trim(),
+      name: fullName,
       email: email.trim(),
       password,
-      zipCode: zipCode.trim(),
+      zipCode: "",
       collegeAttended: false,
     });
+
+    if (success && avatarUri) {
+      await uploadAvatar(avatarUri);
+    }
+
     setLoading(false);
     if (success) {
-      // Optional: basic avatar URL support after signup
-      try {
-        if (avatarUrlInput.trim().length > 0) {
-          const baseUrl = getApiUrl().replace(/\/$/, "");
-          await fetch(`${baseUrl}/api/profile/avatar`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ avatar_url: avatarUrlInput.trim() }),
-          });
-        }
-      } catch {
-        // non-fatal, ignore
-      }
-      // Redirect to main app (auto-login happens in signUpDonor)
       router.replace("/(tabs)");
     }
   }
@@ -99,29 +162,48 @@ export default function DonorSignupScreen() {
       >
         <Text style={[styles.title, { color: c.text }]}>Create your{"\n"}Account</Text>
 
-        <View style={[styles.inputWrap, { backgroundColor: c.inputBg }]}>
-          <Ionicons name="person-outline" size={20} color={c.textMuted} style={styles.inputIcon} />
-          <TextInput
-            style={[styles.input, { color: c.text }]}
-            placeholder="Full Name"
-            placeholderTextColor={c.textMuted}
-            value={name}
-            onChangeText={setName}
-            testID="name-input"
-          />
-        </View>
+        {/* Avatar picker */}
+        <Pressable style={styles.avatarWrap} onPress={pickAvatar}>
+          {avatarUri ? (
+            <Image source={{ uri: avatarUri }} style={styles.avatarImage} contentFit="cover" />
+          ) : (
+            <View style={[styles.avatarPlaceholder, { backgroundColor: c.inputBg, borderColor: c.border }]}>
+              <Ionicons name="camera-outline" size={28} color={c.textMuted} />
+            </View>
+          )}
+          <View style={[styles.avatarBadge, { backgroundColor: c.green }]}>
+            <Ionicons name="add" size={14} color="#fff" />
+          </View>
+        </Pressable>
+        <Text style={[styles.avatarHint, { color: c.textMuted }]}>
+          {avatarUri ? "Tap to change photo" : "Add profile photo"}
+        </Text>
 
-        <View style={[styles.inputWrap, { backgroundColor: c.inputBg }]}>
-          <Ionicons name="image-outline" size={20} color={c.textMuted} style={styles.inputIcon} />
-          <TextInput
-            style={[styles.input, { color: c.text }]}
-            placeholder="Avatar URL (optional)"
-            placeholderTextColor={c.textMuted}
-            value={avatarUrlInput}
-            onChangeText={setAvatarUrlInput}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
+        {/* First name + Last name side by side */}
+        <View style={styles.nameRow}>
+          <View style={[styles.inputWrap, styles.nameInput, { backgroundColor: c.inputBg }]}>
+            <Ionicons name="person-outline" size={18} color={c.textMuted} style={styles.inputIcon} />
+            <TextInput
+              style={[styles.input, { color: c.text }]}
+              placeholder="First Name"
+              placeholderTextColor={c.textMuted}
+              value={firstName}
+              onChangeText={setFirstName}
+              autoCapitalize="words"
+              testID="first-name-input"
+            />
+          </View>
+          <View style={[styles.inputWrap, styles.nameInput, { backgroundColor: c.inputBg }]}>
+            <TextInput
+              style={[styles.input, { color: c.text }]}
+              placeholder="Last Name"
+              placeholderTextColor={c.textMuted}
+              value={lastName}
+              onChangeText={setLastName}
+              autoCapitalize="words"
+              testID="last-name-input"
+            />
+          </View>
         </View>
 
         <View style={[styles.inputWrap, { backgroundColor: c.inputBg }]}>
@@ -135,19 +217,6 @@ export default function DonorSignupScreen() {
             keyboardType="email-address"
             autoCapitalize="none"
             testID="email-input"
-          />
-        </View>
-
-        <View style={[styles.inputWrap, { backgroundColor: c.inputBg }]}>
-          <Ionicons name="location-outline" size={20} color={c.textMuted} style={styles.inputIcon} />
-          <TextInput
-            style={[styles.input, { color: c.text }]}
-            placeholder="Zip Code"
-            placeholderTextColor={c.textMuted}
-            value={zipCode}
-            onChangeText={setZipCode}
-            keyboardType="number-pad"
-            testID="zip-input"
           />
         </View>
 
@@ -236,6 +305,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 28,
+    alignItems: "stretch",
   },
   backBtn: {
     width: 40,
@@ -251,7 +321,51 @@ const styles = StyleSheet.create({
     fontSize: 36,
     color: Colors.primary,
     lineHeight: 44,
-    marginBottom: 28,
+    marginBottom: 22,
+  },
+  avatarWrap: {
+    alignSelf: "center",
+    marginBottom: 6,
+    position: "relative",
+  },
+  avatarImage: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+  },
+  avatarPlaceholder: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    borderWidth: 2,
+    borderStyle: "dashed",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarBadge: {
+    position: "absolute",
+    bottom: 2,
+    right: 2,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarHint: {
+    fontFamily: "Poppins_400Regular",
+    fontSize: 13,
+    textAlign: "center",
+    marginBottom: 20,
+  },
+  nameRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 0,
+  },
+  nameInput: {
+    flex: 1,
+    marginBottom: 14,
   },
   inputWrap: {
     flexDirection: "row",
@@ -294,6 +408,7 @@ const styles = StyleSheet.create({
     fontFamily: "Poppins_500Medium",
     fontSize: 14,
     color: Colors.primary,
+    flexShrink: 1,
   },
   signUpBtn: {
     backgroundColor: Colors.green,

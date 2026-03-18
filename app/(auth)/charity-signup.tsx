@@ -10,10 +10,12 @@ import {
   Platform,
   KeyboardAvoidingView,
 } from "react-native";
+import { Image } from "expo-image";
 import { useSafeInsets } from "@/lib/safe-area";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import Colors from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
 import { useThemeColors } from "@/context/ThemeContext";
@@ -26,17 +28,42 @@ export default function CharitySignupScreen() {
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
   const [url, setUrl] = useState("");
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = insets.bottom;
 
+  async function pickAvatar() {
+    try {
+      if (Platform.OS !== "web") {
+        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (status !== "granted") {
+          Alert.alert("Permission needed", "Please allow access to your photo library.");
+          return;
+        }
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets[0]) {
+        setAvatarUri(result.assets[0].uri);
+      }
+    } catch {
+      Alert.alert("Error", "Could not open photo library.");
+    }
+  }
+
   async function handleSignUp() {
-    if (!charityName.trim() || !name.trim() || !email.trim() || !password.trim()) {
+    if (!charityName.trim() || !firstName.trim() || !lastName.trim() || !email.trim() || !password.trim()) {
       Alert.alert("Error", "Please fill in all required fields");
       return;
     }
@@ -55,7 +82,7 @@ export default function CharitySignupScreen() {
       category: category.trim() || "other",
       description: description.trim(),
       url: url.trim(),
-      name: name.trim(),
+      name: `${firstName.trim()} ${lastName.trim()}`,
       email: email.trim(),
       password,
     });
@@ -154,16 +181,46 @@ export default function CharitySignupScreen() {
 
         <Text style={[styles.sectionLabel, { color: c.text, marginTop: 16 }]}>Contact Person</Text>
 
-        <View style={[styles.inputWrap, { backgroundColor: c.inputBg }]}>
-          <Ionicons name="person-outline" size={20} color={c.textMuted} style={styles.inputIcon} />
-          <TextInput
-            style={[styles.input, { color: c.text }]}
-            placeholder="Contact Person Name"
-            placeholderTextColor={c.textMuted}
-            value={name}
-            onChangeText={setName}
-            testID="name-input"
-          />
+        <Pressable style={styles.avatarWrap} onPress={pickAvatar}>
+          {avatarUri ? (
+            <Image source={{ uri: avatarUri }} style={styles.avatarImage} contentFit="cover" />
+          ) : (
+            <View style={[styles.avatarPlaceholder, { backgroundColor: c.inputBg, borderColor: c.border }]}>
+              <Ionicons name="camera-outline" size={26} color={c.textMuted} />
+            </View>
+          )}
+          <View style={[styles.avatarBadge, { backgroundColor: Colors.green }]}>
+            <Ionicons name="add" size={14} color="#fff" />
+          </View>
+        </Pressable>
+        <Text style={[styles.avatarHint, { color: c.textMuted }]}>
+          {avatarUri ? "Tap to change photo" : "Add profile photo (optional)"}
+        </Text>
+
+        <View style={styles.nameRow}>
+          <View style={[styles.inputWrap, styles.nameInput, { backgroundColor: c.inputBg }]}>
+            <Ionicons name="person-outline" size={18} color={c.textMuted} style={styles.inputIcon} />
+            <TextInput
+              style={[styles.input, { color: c.text }]}
+              placeholder="First Name"
+              placeholderTextColor={c.textMuted}
+              value={firstName}
+              onChangeText={setFirstName}
+              autoCapitalize="words"
+              testID="first-name-input"
+            />
+          </View>
+          <View style={[styles.inputWrap, styles.nameInput, { backgroundColor: c.inputBg }]}>
+            <TextInput
+              style={[styles.input, { color: c.text }]}
+              placeholder="Last Name"
+              placeholderTextColor={c.textMuted}
+              value={lastName}
+              onChangeText={setLastName}
+              autoCapitalize="words"
+              testID="last-name-input"
+            />
+          </View>
         </View>
 
         <View style={[styles.inputWrap, { backgroundColor: c.inputBg }]}>
@@ -296,6 +353,48 @@ const styles = StyleSheet.create({
     fontFamily: "Poppins_600SemiBold",
     fontSize: 15,
     marginBottom: 12,
+  },
+  avatarWrap: {
+    alignSelf: "center",
+    marginBottom: 6,
+    position: "relative",
+  },
+  avatarImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+  },
+  avatarPlaceholder: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 2,
+    borderStyle: "dashed",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarBadge: {
+    position: "absolute",
+    bottom: 2,
+    right: 2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarHint: {
+    fontFamily: "Poppins_400Regular",
+    fontSize: 12,
+    textAlign: "center",
+    marginBottom: 14,
+  },
+  nameRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  nameInput: {
+    flex: 1,
   },
   inputWrap: {
     flexDirection: "row",
